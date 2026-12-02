@@ -17,6 +17,8 @@
   <script defer src="note_assets/stacking-demo.js"></script>
   <script defer src="note_assets/presort-demo.js"></script>
   <script defer src="note_assets/kfold-cv-demo.js"></script>
+  <script defer src="note_assets/goss-demo.js"></script>
+  <script defer src="note_assets/efb-demo.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <style>
     :root { color-scheme: light; --ink: #20242b; --muted: #5d6673; --line: #e6e9ee; --accent: #315ea8; --paper: #fff; --wash: #f5f7fa; --note-font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -277,6 +279,100 @@
       .cv .res b { display: block; }
     }
     @container (min-width: 25em) { .equation[data-equation-layout="cv-demo"] > [data-cv-formula="test"] > .equation-wide { display: block; } .equation[data-equation-layout="cv-demo"] > [data-cv-formula="test"] > .equation-narrow { display: none; } }
+    .gs{--a:#5b6cff;--b:#e8913a;font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;container-type:inline-size;margin:20px 0;padding:clamp(12px,3vw,20px);border:1px solid var(--line);border-radius:10px;background:#fafafa}
+    .gs .dots{display:flex;gap:6px;margin-bottom:10px}
+    .gs .dot{flex:1;height:20px;border:0;padding:0;background:transparent;cursor:pointer}
+    .gs .dot::after{content:"";display:block;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 14%,transparent);transition:background .3s}
+    .gs .dot.on::after{background:var(--a)}
+    .gs .dot[aria-current="step"]::after{height:6px}
+    .gs .gs-title{margin:0 0 2px;font-size:15px;font-weight:700}
+    .gs .desc{opacity:.7;font-size:13px;min-height:42px}
+    .gs .stage{position:relative;width:100%;height:210px;background:inherit}
+    .gs .bar{position:absolute;bottom:26px;left:0;width:.74%;border-radius:2px 2px 0 0;
+      background:color-mix(in srgb,currentColor 28%,transparent);transition:left .8s cubic-bezier(.4,0,.2,1),background-color .3s,opacity .4s}
+    .gs .bar.A{background:var(--a)}
+    .gs .bar.B{background:var(--b)}
+    .gs .bar.x{opacity:.15}
+    .gs .thr{position:absolute;top:18px;bottom:20px;border-left:2px dashed var(--a);opacity:0;transition:opacity .3s}
+    .gs .tags{display:flex;flex-wrap:wrap;gap:2px 16px;min-height:22px;margin-inline:3%}
+    .gs .tag{font-size:12px;opacity:0;transition:opacity .3s;white-space:nowrap}
+    .gs .show{opacity:.8!important}
+    .gs .ax{position:absolute;bottom:0;left:3%;right:3%;font-size:12px;opacity:.5;display:flex;justify-content:space-between}
+    .gs .grp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0;opacity:0;transition:opacity .4s}
+    .gs .grp.show{opacity:1!important}
+    .gs .box{border-radius:8px;padding:6px 12px;font-size:12.5px}
+    .gs .box b{display:block;font-size:13px}
+    .gs .box.A{background:color-mix(in srgb,var(--a) 10%,transparent)} .gs .box.A b{color:var(--a)}
+    .gs .box.B{background:color-mix(in srgb,var(--b) 12%,transparent)} .gs .box.B b{color:var(--b)}
+    .gs .box.x{background:color-mix(in srgb,currentColor 5%,transparent)} .gs .box.x b{opacity:.6}
+    .gs .note{font-size:13px;min-height:22px;margin:6px 0 0;opacity:.8}
+    .gs .ctl{display:flex;flex-wrap:wrap;gap:8px}
+    .gs .ctl button{font:inherit;font-size:13px;padding:4px 14px;border-radius:6px;cursor:pointer;color:inherit;background:transparent;
+      border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+    .gs .ctl button:hover{border-color:var(--a);color:var(--a)}
+    @media (prefers-reduced-motion:reduce){.gs *{transition:none!important}}
+    .gs .equation { font: var(--note-font); margin-block: 12px; }
+    @container (max-width: 440px) {
+      .gs .grp { grid-template-columns: 1fr; gap: 4px; }
+    }
+    .ef { --a: #5b6cff; --b: #a75713; container-type: inline-size; margin: 20px 0; padding: clamp(12px, 3vw, 20px); border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 14px; line-height: 1.6; }
+    .ef .dots { display: flex; gap: 6px; margin-bottom: 10px; }
+    .ef .dot { flex: 1; height: 20px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+    .ef .dot::after { content: ""; display: block; height: 4px; border-radius: 2px; background: #dfe3eb; transition: background .3s; }
+    .ef .dot.on::after { background: var(--a); }
+    .ef .dot[aria-current="step"]::after { height: 6px; }
+    .ef .ef-title { margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+    .ef .desc { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+    .ef .pane.hide { display: none; }
+    .ef table { table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .ef th, .ef td { padding: 2px; text-align: center; vertical-align: middle; }
+    .ef th { background: none; border: 0; color: var(--muted); font-size: 12px; transition: color .3s; }
+    .ef .A { color: var(--a); }
+    .ef .B { color: var(--b); }
+    .ef td { height: 24px; border-radius: 5px; border: 1px solid color-mix(in srgb, currentColor 10%, transparent); transition: background-color .3s, color .3s, opacity .3s, outline-color .2s; }
+    .ef td.rn { border: 0; color: var(--muted); font-size: 11px; }
+    .ef td.z { opacity: .28; }
+    .ef td.A.nz, .ef .chip.A { background: #eceeff; }
+    .ef td.B.nz, .ef .chip.B { background: #fff0e3; }
+    .ef td.C.nz, .ef .chip.C { background: #eef0f3; }
+    .ef td.cf { outline: 2px solid #d9534f; outline-offset: -1px; }
+    .ef td.fl { font-weight: 700; }
+    .ef .gap { width: 14px; border: 0; }
+    .ef .bun { display: flex; gap: 6px; margin: 8px 0; min-height: 30px; flex-wrap: wrap; }
+    .ef .chip { border-radius: 8px; padding: 3px 10px; font-size: 12.5px; opacity: 0; transform: scale(.92); transition: opacity .4s, transform .4s; }
+    .ef .chip.show { opacity: 1; transform: none; }
+    .ef .hist, .ef .hl, .ef .rng { display: grid; grid-template-columns: repeat(var(--bins), minmax(0, 1fr)); gap: 4px; font-size: 12px; text-align: center; }
+    .ef .hist { align-items: end; height: 105px; }
+    .ef .hb { margin: 0 auto; width: min(65%, 34px); border-radius: 3px 3px 0 0; background: var(--a); transition: height .5s; height: 0; }
+    .ef .hc.f2 .hb { opacity: .65; }
+    .ef .hc.f3 .hb { opacity: .35; }
+    .ef .hc.f0 .hb { background: #9299a3; }
+    .ef .hc.dim, .ef .rng .dim { opacity: .3; }
+    .ef .hl { margin-block: 2px 4px; color: var(--muted); }
+    .ef .rng div { border-top: 2px solid var(--a); padding-top: 2px; transition: opacity .3s; }
+    .ef .rng .zero-range { border: 0; }
+    .ef .oh td.bad { color: #bb3a37; font-weight: 600; }
+    .ef .oh td.ok { color: var(--a); font-weight: 600; }
+    .ef .oh tr.fadein { opacity: 0; transition: opacity .4s; }
+    .ef .oh tr.fadein.show { opacity: 1; }
+    .ef .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+    .ef .box { border-radius: 8px; padding: 8px 12px; font-size: 12.5px; background: #f1f2f5; opacity: 0; transition: opacity .4s; overflow-wrap: anywhere; }
+    .ef .box.show { opacity: 1; }
+    .ef .box b { display: block; font-size: 13px; margin-bottom: 2px; }
+    .ef .box.e b { color: var(--a); }
+    .ef .box.g b { color: var(--b); }
+    .ef .note { color: var(--muted); font-size: 13px; min-height: 22px; margin: 6px 0; }
+    .ef .equation { font: var(--note-font); margin-block: 12px; }
+    @container (min-width: 16em) {
+      [data-efb-equation="zeroBin"] > .equation-wide { display: block; }
+      [data-efb-equation="zeroBin"] > .equation-narrow { display: none; }
+    }
+    .ef .ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ef .ctl button { font: inherit; font-size: 13px; padding: 4px 14px; border: 1px solid #c9d1de; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+    .ef .ctl button:hover:not(:disabled) { border-color: var(--a); color: var(--a); }
+    .ef .ctl button:disabled { opacity: .4; cursor: default; }
+    @container (max-width: 400px) { .ef .two { grid-template-columns: 1fr; } .ef .gap { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .ef *, .ef *::after { transition: none; } }
     .growth-demo { --growth-accent: #5b6cff; --growth-selected: #ffeedf; --growth-orange: #994f18; margin: 22px 0; padding: clamp(12px, 3vw, 24px); border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 13px; line-height: 1.6; }
     .growth-progress, .growth-controls { display: flex; gap: 8px; }
     .growth-progress button { flex: 1; padding: 0; height: 24px; border: 0; background: transparent; cursor: pointer; }
@@ -357,9 +453,9 @@
     <main>
       <h1>建模学习笔记</h1>
       <p class="note-meta" id="note-meta" aria-label="笔记信息" title="正文按汉字及英文、数字词元统计，不含目录、代码块、公式、图内文字与参考来源；按每分钟 250 字估算，公式和代码研读另需时间。更新时间为北京时间。">
-        <span>当前 <span id="note-word-count">42,159</span> 字</span>
-        <span>预计 <span id="note-reading-minutes">169</span> 分钟读完</span>
-        <span>最近更新 <time id="note-updated-at" datetime="2026-11-30T17:28:27+08:00">2026-11-30 17:28:27</time></span>
+        <span>当前 <span id="note-word-count">42,345</span> 字</span>
+        <span>预计 <span id="note-reading-minutes">170</span> 分钟读完</span>
+        <span>最近更新 <time id="note-updated-at" datetime="2026-12-02T15:02:30+08:00">2026-12-02 15:02:30</time></span>
       </p>
       <p class="parameter-hint" id="parameter-hint" hidden>悬停或点击带<strong>虚线下划线</strong>的参数。正文和示例说明参数控制什么，参数表补充适用的调参场景。也可用 Tab 聚焦，按 Esc 关闭。</p>
       <p class="intro">持续整理的建模知识笔记。新增内容按知识依赖和建模流程归入对应章节；如果截图涉及已有内容，会补充或修订原章节，避免重复堆叠。</p>
@@ -1789,13 +1885,30 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
 
         <h4 id="lightgbm-sampling-compression">采样与压缩</h4>
 <h5>GOSS</h5>
-        <p><strong>全称：Gradient-based One-Side Sampling，基于梯度的单边采样。</strong>按原始论文的教学描述，保留大绝对梯度样本，再从小绝对梯度样本中随机抽一部分，对后者加权补偿，使估计分裂收益时仍包含小梯度群体的信息。大梯度表示当前局部斜率较大，并不直接等于“困难样本”的固定标签，更不等于“正样本”。</p>
+        <p>GOSS 全称是 <strong>Gradient-based One-Side Sampling</strong>，即基于梯度的单边采样。</p>
+        <p><strong>为什么叫“单边”？</strong>按原始论文的思路，先用绝对梯度 \(|g_i|\) 的大小把样本分成两组。大梯度组全部保留，<strong>随机抽样只发生在小梯度组</strong>，因此叫“单边”。抽中的小梯度样本会加权补偿，用于估计分裂收益。</p>
+        <p>两组按梯度的绝对值划分。例如 \(g_i=0.8\) 和 \(g_i=-0.8\) 都按 0.8 参与排序，正负梯度以及正负标签都可以出现在任一组。绝对梯度反映的是模型在当前预测点的损失斜率大小。</p>
         <ol>
           <li>由当前模型计算导数，按梯度重要程度区分保留部分与抽样部分。</li>
           <li>保留较大梯度部分，再从剩余部分随机选样，而非直接全部丢弃。</li>
           <li>对被抽到的小梯度样本补偿统计权重，再用于构建直方图、比较分裂。</li>
         </ol>
         <p>用一个独立的示例说明权重：100 个样本中保留绝对梯度最大的 20 个，再从其余 80 个中随机取 10 个。后者被抽中的概率是 \(10/80\)，因此各自按 \(80/10=8\) 倍补偿。若用 \(aN\) 表示大梯度保留数、\(bN\) 表示小梯度抽取数，补偿系数为 \((1-a)/b\)。这里 \(b\) 的分母是全体样本数。</p>
+        <div class="gs" id="gsdemo" role="group" aria-label="GOSS 单边采样动画">
+          <div class="dots" role="group" aria-label="跳转到 GOSS 动画步骤"></div>
+          <p class="gs-title">1. 由当前模型算导数</p>
+          <div class="desc"></div>
+          <div class="tags"></div>
+          <div class="stage" aria-label="每个样本的绝对梯度柱形图"><div class="thr"></div><div class="ax"><span class="axl">样本原始顺序</span><span>柱高 = |g|</span></div></div>
+          <div class="grp">
+            <div class="box A"><b>保留 aN = 20</b>a = <code>top_rate</code> = 0.2<br>大梯度，权重 1</div>
+            <div class="box B"><b>抽中 bN = 10</b>b = <code>other_rate</code> = 0.1<br>小梯度，权重 × 8</div>
+            <div class="box x"><b>未抽中 70</b>这一轮不参与</div>
+          </div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
         <div class="callout"><strong>这是可选机制：</strong>不能把“LightGBM”直接等同于“每轮必用 GOSS”。使用 <code>data_sample_strategy=goss</code> 时需检查对应版本参数和实际设置；普通 bagging 与 GOSS 的选样逻辑不同。</div>
         <h6>适用场景与代价</h6>
         <div class="table-wrap"><table>
@@ -1831,6 +1944,30 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
           </tbody>
         </table></div>
         <p>这张表只解释“不同激活状态需不同编码”，不是实际模型内部编码的固定规则。高维、稀疏且接近互斥的数据更有机会受益；稠密特征同时非零很多时，捆绑空间有限。原始方法还讨论了允许少量冲突的近似取舍，因此“任何特征捆绑都无损”是错误概括。<code>enable_bundle</code> 控制是否启用该优化，不能把 GOSS 的样本抽取与 EFB 的特征组织混为一谈。</p>
+
+        <div class="ef" id="efdemo" role="group" aria-label="EFB 互斥特征捆绑动画">
+          <div class="dots" role="group" aria-label="跳转到 EFB 动画步骤"></div>
+          <p class="ef-title">1. 找可捆绑的特征</p>
+          <div class="desc"></div>
+          <div class="pane mx"><table aria-label="原始特征与特征包"></table><div class="bun"></div></div>
+          <div class="pane hs hide" role="img" aria-label="特征包 A 的编码计数直方图">
+            <div class="hist"></div>
+            <div class="hl"></div>
+            <div class="rng"></div>
+          </div>
+          <div class="pane oh hide"><table aria-label="互斥独热列编码示例"></table></div>
+          <div class="two" hidden>
+            <div class="box e"><b>EFB 减少列</b>互斥的稀疏特征合成特征包。本例从 6 列压缩到 3 个包。用 <code>enable_bundle</code> 控制。</div>
+            <div class="box g"><b>GOSS 减少行</b>保留大梯度样本，再抽一部分小梯度样本。用 <code>data_sample_strategy=goss</code> 启用。</div>
+          </div>
+          <div class="note"></div>
+          <div class="equation" hidden></div>
+          <div class="ctl">
+            <button type="button" data-k="prev">◀ 上一步</button>
+            <button type="button" data-k="play">▶ 播放</button>
+            <button type="button" data-k="next">下一步 ▶</button>
+          </div>
+        </div>
 
         <h4 id="lightgbm-feature-input">类别与缺失</h4>
 <h5 id="lightgbm-categorical">类别特征</h5>
