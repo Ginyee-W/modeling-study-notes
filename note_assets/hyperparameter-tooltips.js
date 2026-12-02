@@ -30,6 +30,10 @@
     ['top_rate', '使用 GOSS 后，大梯度样本中的有效信号被丢得太多时，可试着提高保留比例，并一起核对总采样预算。'],
     ['other_rate', '使用 GOSS 后，大量低梯度样本支撑的主客群表现下降时，可试着提高其抽样比例，重新比较速度和效果。'],
     ['enable_bundle', '稀疏特征很多时，可用 EFB 节约训练资源。若在排查近似互斥列的表现差异，可关闭后做单项对照。'],
+    ['drop_rate rate_drop', '普通提升模型的训练和验证表现差距较大时，可用小幅丢树做 DART 对照。若两边指标一起走弱，可试较低丢树率。'],
+    ['max_drop', 'LightGBM 已有树越来越多，中后段的丢树数量过大、验证曲线波动时，可收紧每轮丢树数量上限。'],
+    ['skip_drop', '在有丢树的轮次中导数波动明显时，可提高跳过概率，让更多轮次使用完整旧模型打分。'],
+    ['one_drop', 'XGBoost 已启用 DART，但树少、设定的丢树率低，实际经常抽不到树时，可试着让执行 dropout 的轮次至少选中一棵旧树。'],
     ['categorical_feature enable_categorical', '行业、渠道等无自然顺序的编码被误当连续数值时，可按所用库声明原生类别特征，并核对训练和推理的类别口径。'],
     ['max_cat_to_onehot', '分类型列接近独热与类别分组的切换点，且低基数类别需要单独建规则时，可比较不同切换门槛的 OOT 表现。'],
     ['cat_smooth', '渠道或设备类别很多、尾部类别样本少，类别统计随时间波动时，可试加强平滑。'],
@@ -101,6 +105,14 @@
     ['top_rate', 'GOSS 保留大绝对梯度样本的比例，以进入采样的全体样本为分母。'],
     ['other_rate', 'GOSS 从剩下的小梯度样本中随机抽取的数量占全体样本的比例。'],
     ['enable_bundle', '控制是否启用 EFB，把很少同时非零的稀疏特征合并到同一内部特征束。'],
+    ['boosting_type', '选择 LightGBM 的提升模式。dart 启用训练轮次中的树 dropout 和权重缩放。'],
+    ['booster', '选择 XGBoost 的提升器类型。dart 启用带 dropout 的树提升。'],
+    ['drop_rate rate_drop', '控制执行 DART dropout 时的丢树比例。实际丢树数由抽样及对应实现的限制决定。'],
+    ['max_drop', '限制 LightGBM DART 一轮最多移出多少棵旧树。'],
+    ['skip_drop', '选择整轮跳过 dropout 的概率。跳过时用所有已有树计算本轮训练分数。'],
+    ['one_drop', 'XGBoost 执行 dropout 时若没有抽中旧树，则补抽一棵。跳过整轮 dropout 时此设置无效。'],
+    ['normalize_type', '选择 XGBoost DART 的缩放方式，决定新树和被移出旧树的权重如何更新。'],
+    ['xgboost_dart_mode', '控制 LightGBM 是否采用 XGBoost 按树模式的 DART 缩放规则。'],
     ['categorical_feature', '指定 LightGBM 哪些列按类别特征处理，以类别或类别集合参与分裂。'],
     ['enable_categorical', '开启 XGBoost 对类别类型输入的原生支持，使相应列可以采用类别分裂。'],
     ['max_cat_to_onehot', '设置按类别数选择分裂方式的门槛。类别数较少时可用单类别对其余类别的切分。'],
@@ -298,12 +310,11 @@
   const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
   const sources = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.parentElement.closest('a, button, script, style, svg, .equation, .sources, .parameter-hint')) continue;
+    if (node.parentElement.closest('a, button, script, style, svg, .equation, .sources')) continue;
     if (/[a-z]/i.test(node.data)) sources.push(node);
   }
   // Keep MathJax fragments and example code text intact when adding triggers.
   const tokens = /\\\([^]*?\\\)|[A-Za-z_]\w*/g;
-  let triggerCount = 0;
   for (const node of sources) {
     const inlineCode = node.parentElement.closest('code');
     const example = node.parentElement.closest('pre');
@@ -326,7 +337,6 @@
       const description = (tuningContext && scenarios.get(parameter)) || meanings.get(parameter);
       fragment.append(node.data.slice(end, match.index), createTrigger(label, description));
       end = match.index + label.length;
-      triggerCount++;
     }
     if (end) {
       fragment.append(node.data.slice(end));
@@ -334,7 +344,6 @@
     }
   }
 
-  if (triggerCount) document.querySelector('#parameter-hint').hidden = false;
   tooltip.addEventListener('pointerenter', () => window.clearTimeout(closeTimer));
   tooltip.addEventListener('pointerleave', scheduleClose);
   document.addEventListener('pointerdown', event => {

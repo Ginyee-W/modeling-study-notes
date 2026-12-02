@@ -19,6 +19,8 @@
   <script defer src="note_assets/kfold-cv-demo.js"></script>
   <script defer src="note_assets/goss-demo.js"></script>
   <script defer src="note_assets/efb-demo.js"></script>
+  <script defer src="note_assets/dart-demo.js"></script>
+  <script defer src="note_assets/release-stack.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <style>
     :root { color-scheme: light; --ink: #20242b; --muted: #5d6673; --line: #e6e9ee; --accent: #315ea8; --paper: #fff; --wash: #f5f7fa; --note-font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -63,8 +65,7 @@
     h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.3; }
     .note-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 16px; color: #9299a3; font-size: 12px; line-height: 1.8; font-variant-numeric: tabular-nums; }
     .note-meta > span { white-space: nowrap; }
-    .parameter-hint { margin: 0 0 14px; color: #647185; font-size: 13px; }
-    .parameter-hint strong, .parameter-token { color: #4558c8; text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: .24em; }
+    .parameter-token { color: #4558c8; text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: .24em; }
     .parameter-token { display: inline; padding: 0; border: 0; background: none; font: inherit; cursor: default; }
     .parameter-token:hover, .parameter-token[aria-expanded="true"] { color: #3549c3; }
     .parameter-token:focus-visible { outline: 2px solid #6d7ce6; outline-offset: 3px; border-radius: 2px; }
@@ -78,7 +79,6 @@
     h5 { margin: 1.5em 0 .6em; font-size: 1rem; }
     main h6 { margin: 1.4em 0 .55em; font-size: .94rem; color: #48576c; }
     p { margin: .7em 0; }
-    .intro { color: var(--muted); margin-bottom: 2em; }
     .placeholder { color: #87909c; font-style: italic; }
     .equation { container-type: inline-size; margin: 18px 0; padding: 16px; overflow-x: auto; background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
     .equation-wide { display: none; }
@@ -373,6 +373,91 @@
     .ef .ctl button:disabled { opacity: .4; cursor: default; }
     @container (max-width: 400px) { .ef .two { grid-template-columns: 1fr; } .ef .gap { display: none; } }
     @media (prefers-reduced-motion: reduce) { .ef *, .ef *::after { transition: none; } }
+    .dt { --a: #5b6cff; --b: #a75713; container-type: inline-size; margin: 20px 0; padding: clamp(12px, 3vw, 20px); border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 14px; line-height: 1.6; }
+    .dt .dots { display: flex; gap: 6px; margin-bottom: 10px; }
+    .dt .dot { flex: 1; height: 20px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+    .dt .dot::after { content: ""; display: block; height: 4px; border-radius: 2px; background: #dfe3eb; transition: background .3s; }
+    .dt .dot.on::after { background: var(--a); }
+    .dt .dot[aria-current="step"]::after { height: 6px; }
+    .dt .dt-title { margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+    .dt .desc, .dt .note { color: var(--muted); font-size: 13px; }
+    .dt .note:not(:empty) { margin-top: 8px; }
+    .dt .axis-label { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+    .dt .stage { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; }
+    .dt .tree { position: relative; min-width: 0; height: 150px; opacity: 0; transition: opacity .4s; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .dt .tree.show { opacity: 1; }
+    .dt .tree-bar { position: absolute; bottom: 22px; inset-inline: 15%; border-radius: 3px 3px 0 0; background: #a7b0bf; transition: height .65s, background-color .3s; }
+    .dt .tree.dropped .tree-bar { background: #fff2e7; outline: 2px dashed var(--b); outline-offset: -2px; }
+    .dt .tree.rescaled .tree-bar { background: #dc8a48; }
+    .dt .tree.new .tree-bar { background: var(--a); }
+    .dt .tree-weight { position: absolute; bottom: 100%; inset-inline: -8px; padding-bottom: 2px; white-space: nowrap; }
+    .dt .tree-name { position: absolute; inset-inline: 0; bottom: 1px; color: var(--muted); white-space: nowrap; }
+    .dt .grp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
+    .dt .box { visibility: hidden; padding: 6px 10px; border-radius: 8px; background: #fff0e3; color: #80441b; font-size: 12.5px; opacity: 0; transition: opacity .4s; }
+    .dt .box:nth-child(2) { background: #eceeff; color: #3549a4; }
+    .dt .box.show { visibility: visible; opacity: 1; }
+    .dt .box b { display: block; }
+    .dt .equation { font: var(--note-font); margin-block: 12px; }
+    @container (min-width: 15.5em) {
+      .dt .equation-wide { display: block; }
+      .dt .equation-narrow { display: none; }
+    }
+    .dt .ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dt .ctl button { font: inherit; font-size: 13px; padding: 4px 14px; border: 1px solid #c9d1de; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+    .dt .ctl button:hover:not(:disabled) { border-color: var(--a); color: var(--a); }
+    .dt .ctl button:disabled { opacity: .4; cursor: default; }
+    @container (max-width: 365px) {
+      .dt .stage { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .dt .grp { grid-template-columns: 1fr; }
+      .dt .box:not(.show) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .dt *, .dt *::after { transition: none; } }
+    .release-stack { margin-block: 20px 4px; }
+    .release-stack.is-ready .release-stage {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: clamp(12px, 3vw, 26px);
+      padding: 10px 0 28px;
+    }
+    .release-stage:focus-visible { outline: 2px solid var(--muted); outline-offset: 4px; border-radius: 14px; }
+    .release-stack.is-ready .release-deck { display: grid; min-width: 0; clip-path: inset(-12px -14px -52px); }
+    .release-stack.is-ready .release-card {
+      position: relative;
+      grid-area: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      min-height: 136px;
+      padding: 16px clamp(14px, 4vw, 24px);
+      border: 1px solid #e1e3e6;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(25, 30, 36, .055);
+      transform: translateY(calc(var(--depth, 0) * 8px)) rotate(calc(var(--depth, 0) * 1.25deg));
+      transition: transform .3s cubic-bezier(.3,.7,.3,1), opacity .3s;
+      cursor: grab;
+      touch-action: pan-x pinch-zoom;
+    }
+    .release-stack .release-stage.is-dragging .release-card { cursor: grabbing; user-select: none; }
+    .release-stack.is-ready .release-card[aria-hidden="true"] { background: #f7f7f8; }
+    .release-stack.is-ready .release-card[aria-hidden="true"] .release-content { opacity: 0; }
+    .release-stack.is-ready .release-card h3 { margin: 0; font-size: 19px; line-height: 1.3; }
+    .release-stack.is-ready .release-card ul { margin: 9px 0 0; padding-inline-start: 1.2em; font-size: 14px; }
+    .release-stack.is-ready .release-card li + li { margin-top: 4px; }
+    .release-rail { z-index: 300; display: grid; gap: 8px; }
+    .release-rail button {
+      display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+      border: 1px solid #e1e3e6; border-radius: 8px; background: #fff;
+      color: var(--muted); font-family: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+    }
+    .release-rail button:hover { color: var(--ink); background: #f3f3f4; }
+    .release-rail button:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+    .release-announcement { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { .release-stack.is-ready .release-card { transition: none; } }
     .growth-demo { --growth-accent: #5b6cff; --growth-selected: #ffeedf; --growth-orange: #994f18; margin: 22px 0; padding: clamp(12px, 3vw, 24px); border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 13px; line-height: 1.6; }
     .growth-progress, .growth-controls { display: flex; gap: 8px; }
     .growth-progress button { flex: 1; padding: 0; height: 24px; border: 0; background: transparent; cursor: pointer; }
@@ -438,6 +523,7 @@
         <a class="toc-chapter" href="#s8" aria-controls="toc-secondary" aria-expanded="false">8. 部署、监控与迭代</a>
         <a class="toc-chapter" href="#s9" aria-controls="toc-secondary" aria-expanded="false">9. 易错点与经验总结</a>
         <a class="toc-chapter" href="#s10" aria-controls="toc-secondary" aria-expanded="false">10. 待整理</a>
+        <a class="toc-chapter" href="#changelog">更新日志</a>
       </div>
       <div id="toc-secondary" class="toc-panel" hidden>
         <button id="toc-back" class="toc-back" type="button">
@@ -453,13 +539,10 @@
     <main>
       <h1>建模学习笔记</h1>
       <p class="note-meta" id="note-meta" aria-label="笔记信息" title="正文按汉字及英文、数字词元统计，不含目录、代码块、公式、图内文字与参考来源；按每分钟 250 字估算，公式和代码研读另需时间。更新时间为北京时间。">
-        <span>当前 <span id="note-word-count">42,345</span> 字</span>
-        <span>预计 <span id="note-reading-minutes">170</span> 分钟读完</span>
-        <span>最近更新 <time id="note-updated-at" datetime="2026-12-02T15:02:30+08:00">2026-12-02 15:02:30</time></span>
+        <span>当前 <span id="note-word-count">43,340</span> 字</span>
+        <span>预计 <span id="note-reading-minutes">174</span> 分钟读完</span>
+        <span>最近更新 <time id="note-updated-at" datetime="2026-12-02T17:58:51+08:00">2026-12-02 17:58:51</time></span>
       </p>
-      <p class="parameter-hint" id="parameter-hint" hidden>悬停或点击带<strong>虚线下划线</strong>的参数。正文和示例说明参数控制什么，参数表补充适用的调参场景。也可用 Tab 聚焦，按 Esc 关闭。</p>
-      <p class="intro">持续整理的建模知识笔记。新增内容按知识依赖和建模流程归入对应章节；如果截图涉及已有内容，会补充或修订原章节，避免重复堆叠。</p>
-
       <section id="s1"><h2>1. 建模问题与基本概念</h2><h3>1.1 建模目标</h3><p class="placeholder">待补充：业务问题、预测目标、观察时点和预测窗口。</p><h3>1.2 常见任务类型</h3><p class="placeholder">待补充：分类、回归、排序、聚类、时间序列等。</p></section>
       <section id="s2"><h2>2. 数据准备与样本设计</h2><h3>2.1 样本定义与标签</h3><p class="placeholder">待补充：样本粒度、正负样本、标签定义及标签成熟期。</p><h3>2.2 数据切分与时间边界</h3><p class="placeholder">待补充：训练集、验证集、测试集，以及时间切分和穿越风险。</p>
         <h3 id="missing-sentinels">2.3 缺失与哨兵值</h3>
@@ -2229,6 +2312,46 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
         <p><strong>公平比较的步骤：</strong>固定训练、验证、最终测试切分和特征可用时点；给两者相近的调参预算及计算资源；分别寻找合理的复杂度、学习率和最佳轮数。相同 <code>max_depth</code>、相同树数并不代表相同模型容量，也不应把一个库的默认参数直接套到另一个库。</p>
         <p>先用普通提升基线，再单独对照 GOSS、采样或类别编码的增量收益，避免同时改多项后无法归因。记录数据准备加训练总耗时、峰值内存、最佳轮数、验证指标、校准与推理成本。若使用样本权重或改变了缺失／类别表示，应明确两套实验是否仍在比较同一个问题。</p>
         <p class="sources">能力交集核对依据：<a href="https://xgboost.readthedocs.io/en/stable/tutorials/categorical.html" target="_blank" rel="noopener">XGBoost 类别教程</a>、<a href="https://xgboost.readthedocs.io/en/stable/treemethod.html" target="_blank" rel="noopener">XGBoost 树方法</a>与 <a href="https://lightgbm.readthedocs.io/en/stable/Features.html" target="_blank" rel="noopener">LightGBM 特性</a>。选型起点是据此提出的实验方法，不是特定硬件或数据上的性能测试结果。</p>
+        <h3 id="dart">4.8 DART</h3>
+        <h4 id="dart-training">丢树与重标定</h4>
+        <p><strong>DART（Dropouts meet Multiple Additive Regression Trees）</strong>把 dropout 用在梯度提升树上。普通 GBDT 每轮用全部已有树算当前分数，随后让新树修正剩余误差。DART 在部分训练轮临时拿掉若干已有树，用剩下的树重新算分数和导数，再据此训练新树。轮末把被移出的树放回，同时缩放它们和新树的贡献。</p>
+        <p>当早期树承担了大部分预测、后期树只在少量训练样本上做局部修补时，随机移出旧树会让后续树在不同的树组合上学习。这有助于减轻对少数早期树的依赖。DART 操作的是<strong>已有树的集合</strong>，行采样和列采样则分别改变建树所用的样本和候选特征。</p>
+        <p>下面以 <strong>LightGBM 默认 DART 的缩放规则</strong>演示一轮二分类或回归训练。示例权重用于说明过程，柱高表示整棵树的系数，实际贡献还取决于每条样本的叶子输出。</p>
+        <div class="dt" id="dtdemo" role="group" aria-label="DART 随机移出旧树与权重缩放动画">
+          <div class="dots" role="group" aria-label="跳转到 DART 动画步骤"></div>
+          <p class="dt-title">1. 已有树的权重</p>
+          <div class="desc"></div>
+          <p class="axis-label">柱高表示树的权重</p>
+          <div class="stage" role="group" aria-label="每棵树的权重"></div>
+          <div class="grp" hidden>
+            <div class="box"><b>暂时移出旧树</b>本轮抽中 T1 和 T6。</div>
+            <div class="box"><b>缩放新树</b>新树权重约为 0.033。</div>
+            <div class="box"><b>放回 T1 和 T6</b>两棵旧树的原权重乘 2/3。</div>
+          </div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl">
+            <button type="button" data-k="prev">◀ 上一步</button>
+            <button type="button" data-k="play">▶ 播放</button>
+            <button type="button" data-k="next">下一步 ▶</button>
+          </div>
+        </div>
+        <p>缩放的作用是控制合并时的更新幅度。新树在缺少 T1 和 T6 的分数上学习，其中一部分更新可能补回它们原有的预测贡献。把旧树直接按原权重放回时，这一部分可能被重复计算。训练完成后的常规推理按保存的权重汇总模型中的树。</p>
+        <p class="sources">机制与动机见 <a href="https://proceedings.mlr.press/v38/korlakaivinayak15.html" target="_blank" rel="noopener">DART 原始论文</a>。动画缩放规则见 <a href="https://github.com/microsoft/LightGBM/blob/v4.6.0/src/boosting/dart.hpp#L122-L169" target="_blank" rel="noopener">LightGBM 实现</a>。</p>
+
+        <h4 id="dart-parameters">参数与验证</h4>
+        <div class="table-wrap" data-parameter-tooltips="tuning"><table>
+          <thead><tr><th>作用</th><th>LightGBM</th><th>XGBoost</th></tr></thead>
+          <tbody>
+            <tr><td>启用方式</td><td><code>boosting_type="dart"</code></td><td><code>booster="dart"</code></td></tr>
+            <tr><td>移出比例</td><td><code>drop_rate</code> 控制丢树强度，<code>max_drop</code> 限制每轮数量。</td><td><code>rate_drop</code> 控制丢树强度，<code>one_drop</code> 可让执行 dropout 的轮次至少移出一棵已有树。</td></tr>
+            <tr><td>整轮跳过丢树</td><td><code>skip_drop</code> 控制本轮直接用全部旧树的概率。</td><td><code>skip_drop</code> 同样控制整轮跳过概率。</td></tr>
+            <tr><td>权重缩放</td><td><code>xgboost_dart_mode</code> 启用后采用与 XGBoost 按树模式相同的缩放规则。默认使用图中公式。</td><td><code>normalize_type</code> 可选按树或按被移出树组成的子集缩放。按树且每轮只建一棵新树时，新树的有效系数为 \(\eta/(k+\eta)\)，被移出旧树的权重乘 \(k/(k+\eta)\)。</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>何时对照：</strong>普通提升模型的训练指标持续改善、验证指标却提前走弱时，可把 DART 作为一种正则化方案做同口径对照。随机丢树会增加训练成本和波动，效果以验证集及独立时间外评估为准。</p>
+        <p><strong>怎么选轮：</strong>LightGBM 的 DART 模式下，官方 <code>early_stopping()</code> 回调无效，可在开发验证集上比较不同固定轮数，或在候选轮次保存完整模型快照。XGBoost 可以监控早停，但 DART 后续轮次会改写部分旧树的权重。若要保留历史最佳轮当时的模型，指标改善时就保存完整模型。</p>
+        <p class="sources">接口、默认设置与早停行为见 <a href="https://lightgbm.readthedocs.io/en/stable/Parameters.html#drop_rate" target="_blank" rel="noopener">LightGBM 参数</a>、<a href="https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.early_stopping.html" target="_blank" rel="noopener">LightGBM 早停文档</a>、<a href="https://xgboost.readthedocs.io/en/stable/tutorials/dart.html" target="_blank" rel="noopener">XGBoost DART 说明</a>与 <a href="https://github.com/dmlc/xgboost/blob/v3.2.0/src/gbm/gbtree.cc#L3809-L3872" target="_blank" rel="noopener">XGBoost 权重更新实现</a>。</p>
       </section>
       <section id="s5">
         <h2>5. 模型训练与验证</h2>
@@ -2899,6 +3022,48 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
 </section>
       <section id="s9"><h2>9. 易错点与经验总结</h2><p class="placeholder">待补充。</p></section>
       <section id="s10"><h2>10. 待整理</h2><p>暂存暂时无法确定章节、需要结合上下文补充的内容。整理后应移入正式章节。</p></section>
+      <section id="changelog" aria-labelledby="changelog-heading">
+        <h2 id="changelog-heading">更新日志</h2>
+        <div class="release-stack">
+          <div class="release-stage">
+            <div class="release-deck">
+              <section class="release-card" aria-labelledby="release-1-2">
+                <div class="release-content">
+                  <h3 id="release-1-2">1.2</h3>
+                  <ul>
+                    <li>新增 DART 小节和五步动画，讲解训练时暂时移出旧树、计算梯度和缩放权重，并对照两库的参数与选轮方式。</li>
+                    <li>精简笔记页首，标题与统计信息下方直接进入正文。</li>
+                    <li>在笔记末尾加入浅色叠放卡片，使用右侧箭头切换版本。</li>
+                  </ul>
+                </div>
+              </section>
+              <section class="release-card" aria-labelledby="release-1-1">
+                <div class="release-content">
+                  <h3 id="release-1-1">1.1</h3>
+                  <ul>
+                    <li>新增 GOSS 动画，补充「单边采样」的由来和小梯度样本的权重补偿。</li>
+                    <li>新增 EFB 动画，演示互斥特征分包、偏移编码和直方图统计。</li>
+                  </ul>
+                </div>
+              </section>
+              <section class="release-card" aria-labelledby="release-1-0">
+                <div class="release-content">
+                  <h3 id="release-1-0">1.0</h3>
+                  <ul>
+                    <li>初版发布，涵盖数据准备、特征工程、GBDT、XGBoost、LightGBM、训练验证与模型评估。</li>
+                    <li>加入两级目录、参数悬停提示，以及梯度方向、预排序分裂、Stacking 和 5 折交叉验证等交互讲解。</li>
+                  </ul>
+                </div>
+              </section>
+            </div>
+            <div class="release-rail" role="group" aria-label="切换更新版本" hidden>
+              <button type="button" data-release-direction="-1" aria-label="上一个版本" title="上一个版本">↑</button>
+              <button type="button" data-release-direction="1" aria-label="下一个版本" title="下一个版本">↓</button>
+            </div>
+            <span class="release-announcement" role="status"></span>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
   <script id="note-toc-script">
