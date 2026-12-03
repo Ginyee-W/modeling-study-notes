@@ -21,6 +21,8 @@
   <script defer src="note_assets/efb-demo.js"></script>
   <script defer src="note_assets/dart-demo.js"></script>
   <script defer src="note_assets/release-stack.js"></script>
+  <script defer src="note_assets/shap-demo.js"></script>
+  <script defer src="note_assets/credit-metrics-demos.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <style>
     :root { color-scheme: light; --ink: #20242b; --muted: #5d6673; --line: #e6e9ee; --accent: #315ea8; --paper: #fff; --wash: #f5f7fa; --note-font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -412,6 +414,177 @@
       .dt .box:not(.show) { display: none; }
     }
     @media (prefers-reduced-motion: reduce) { .dt *, .dt *::after { transition: none; } }
+    .sp { --a: #4059c6; --b: #b75d24; container-type: inline-size; margin: 20px 0; padding: clamp(12px, 3vw, 20px); border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 14px; line-height: 1.6; }
+    .sp .dots { display: flex; gap: 6px; margin-bottom: 10px; }
+    .sp .dot { flex: 1; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .sp .dot::after { content: ""; display: block; height: 4px; border-radius: 2px; background: #dfe3eb; }
+    .sp .dot.on::after { background: var(--a); }
+    .sp .dot[aria-current="step"]::after { height: 6px; }
+    .sp .sp-title { margin: 0 0 3px; font-size: 15px; font-weight: 700; }
+    .sp .desc, .sp .note { color: var(--muted); font-size: 13px; }
+    .sp .note:not(:empty) { margin-top: 8px; }
+    .sp .pane { margin-top: 12px; }
+    .sp .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .sp .col { position: relative; height: 228px; min-width: 0; }
+    .sp .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .sp .sc { color: var(--b); font-size: 19px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sp .sc small { margin-right: 4px; font-size: 11px; font-weight: 400; }
+    .sp .xs { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .sp .q { position: absolute; inset: 76px 25px auto 46px; transition: opacity .4s; }
+    .sp .q i { display: block; height: 14px; margin-bottom: 14px; border-radius: 4px; background: #e9ecf1; }
+    .sp .q span { color: var(--muted); font-size: 12px; }
+    .sp .q.hide { opacity: 0; visibility: hidden; }
+    .sp .rw { position: absolute; inset-inline: 0; height: 24px; opacity: 0; transition: opacity .3s, background-color .3s; border-radius: 5px; }
+    .sp .rw.show { opacity: 1; }
+    .sp .rw.hl { background: #edf0f8; }
+    .sp .rn, .sp .rv { position: absolute; line-height: 24px; font-size: 12px; white-space: nowrap; }
+    .sp .rn { left: 2px; }
+    .sp .rv { right: 2px; font-variant-numeric: tabular-nums; }
+    .sp .rv.p { color: var(--b); }
+    .sp .rv.n { color: var(--a); }
+    .sp .bar { position: absolute; top: 4px; height: 16px; border-radius: 3px; transform: scaleX(0); transition: transform .5s ease; }
+    .sp .bar.p { background: var(--b); transform-origin: left; }
+    .sp .bar.n { background: var(--a); transform-origin: right; }
+    .sp .rw.show .bar { transform: scaleX(1); }
+    .sp .vl { position: absolute; top: 68px; height: 111px; border-left: 1px dashed #8d96a5; opacity: 0; transition: opacity .3s; }
+    .sp .vl.f { border-left-color: var(--b); height: 130px; }
+    .sp .vl.show { opacity: 1; }
+    .sp .vl span { position: absolute; top: 100%; transform: translateX(-50%); color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .sp .vl.f span { color: var(--b); font-weight: 600; }
+    .sp .nl { position: relative; height: 237px; }
+    .sp .ax { position: absolute; left: 16px; right: 75px; top: 170px; border-top: 1px solid #aeb6c3; }
+    .sp .tk { position: absolute; top: 178px; color: var(--muted); font-size: 10px; transform: translateX(-50%); }
+    .sp .od { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--a); opacity: 0; transition: opacity .3s; }
+    .sp .ol { position: absolute; z-index: 1; margin-left: 7px; padding-inline: 1px; background: #fafafa; font-size: 11px; white-space: nowrap; transform: translateY(-50%); opacity: 0; transition: opacity .3s; }
+    .sp .od.show, .sp .ol.show { opacity: 1; }
+    .sp .av { position: absolute; top: 22px; height: 148px; border-left: 1px dashed var(--b); opacity: 0; transition: opacity .4s; }
+    .sp .av.show { opacity: 1; }
+    .sp .av span { position: absolute; top: -20px; transform: translateX(-50%); border-radius: 4px; padding: 0 4px; background: #fff3ea; color: #814016; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .sp .bd { position: absolute; width: 5px; height: 5px; margin: -2px 0 0 -2px; border-radius: 50%; opacity: 0; transition: opacity .35s; }
+    .sp .bd.show { opacity: .75; }
+    .sp .zl { position: absolute; top: 20px; height: 171px; border-left: 1px dashed #aeb6c3; }
+    .sp .bn { position: absolute; left: 0; color: var(--muted); font-size: 11px; transform: translateY(-50%); }
+    .sp .ib { position: absolute; left: 79%; height: 8px; width: 0; border-radius: 2px; background: #8c97ab; transform: translateY(-50%); transition: width .6s; }
+    .sp .it { position: absolute; right: 0; color: var(--muted); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .4s; }
+    .sp .it.show { opacity: 1; }
+    .sp .lgd { position: absolute; left: 0; top: 218px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); font-size: 11px; }
+    .sp .lgd i { width: 44px; height: 5px; border-radius: 3px; background: linear-gradient(90deg,var(--a),var(--b)); }
+    .sp .equation { font: var(--note-font); margin-block: 12px; }
+    @container (min-width: 17.3em) {
+      .sp .equation-wide { display: block; }
+      .sp .equation-narrow { display: none; }
+    }
+    .sp .ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sp .ctl button { padding: 4px 12px; border: 1px solid #c9d1de; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .sp .ctl button:hover:not(:disabled) { border-color: var(--a); color: var(--a); }
+    .sp .ctl button:disabled { opacity: .45; cursor: default; }
+    @container (max-width: 440px) { .sp .two { grid-template-columns: 1fr; gap: 0; } }
+    @container (max-width: 320px) {
+      .sp .ctl { gap: 6px; }
+      .sp .ctl button { padding-inline: 8px; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sp :is(.q, .rw, .bar, .vl, .od, .ol, .av, .bd, .ib, .it) { transition: none; } }
+
+    .credit-demo { --a:#4059c6; --b:#b75d24; --r:#a54141; margin:20px 0; padding:clamp(10px, 3vw, 20px); border:1px solid var(--line); border-radius:10px; background:#fafafa; font-size:14px; line-height:1.6; }
+    .credit-demo .dots { display:flex; gap:6px; margin-bottom:10px; }
+    .credit-demo .dot { flex:1; height:20px; padding:0; border:0; background:transparent; cursor:pointer; }
+    .credit-demo .dot::after { content:""; display:block; height:4px; border-radius:2px; background:#dfe3eb; }
+    .credit-demo .dot.on::after { background:var(--a); }
+    .credit-demo .dot[aria-current="step"]::after { height:6px; }
+    .credit-demo .demo-title { margin:0 0 3px; font-size:15px; font-weight:700; }
+    .credit-demo .desc, .credit-demo .note { color:var(--muted); font-size:13px; }
+    .credit-demo .note:not(:empty) { margin-top:8px; }
+    .credit-demo .sw { margin-top:12px; }
+    .credit-demo:is(.wo,.iv) .sw { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#d9dee6 transparent; }
+    .credit-demo .equation { font:var(--note-font); margin-block:12px; }
+    @container (min-width: 17em) {
+      .credit-demo .equation-wide { display:block; }
+      .credit-demo .equation-narrow { display:none; }
+    }
+    .credit-demo .ctl { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .credit-demo .ctl button { padding:4px 10px; border:1px solid #c9d1de; border-radius:6px; background:transparent; color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+    .credit-demo .ctl button:hover:not(:disabled) { border-color:var(--a); color:var(--a); }
+    .credit-demo .ctl button:disabled { opacity:.45; cursor:default; }
+    .credit-demo .roc-views { display:grid; grid-template-columns:minmax(0, 310fr) minmax(0, 376fr); align-items:center; gap:10px; }
+    @media (max-width: 980px) {
+      .credit-demo .roc-views { grid-template-columns:1fr; }
+      .credit-demo .roc-views svg { max-width:400px; margin-inline:auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { .credit-demo .sw * { transition:none !important; } }
+    .wo .stage{position:relative;width:680px;height:240px;background:inherit}
+    .wo .bar{position:absolute;bottom:44px;width:26px;height:0;border-radius:3px 3px 0 0;transition:height .6s cubic-bezier(.4,0,.2,1),opacity .4s}
+    .wo .bar.g{background:var(--a);opacity:.75} .wo .bar.b{background:var(--b)}
+    .wo .wb{position:absolute;width:40px;height:0;top:100px;border-radius:3px;opacity:0;transition:top .6s cubic-bezier(.4,0,.2,1),height .6s cubic-bezier(.4,0,.2,1),opacity .4s}
+    .wo .wb.p{background:var(--b)} .wo .wb.n{background:var(--a)}
+    .wo .vt{position:absolute;font-size:11px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .3s,bottom .6s,top .6s}
+    .wo .zero{position:absolute;left:30px;right:20px;top:100px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);opacity:0;transition:opacity .3s}
+    .wo .zero span{position:absolute;left:0;top:-17px;font-size:11px;opacity:.6}
+    .wo .bl{position:absolute;bottom:4px;font-size:12px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.35}
+    .wo .bl small{display:block;font-size:11px;opacity:.55}
+    .wo .br{position:absolute;top:0;font-size:11.5px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s}
+    .wo .br.up{color:var(--b);font-weight:600} .wo .br.dn{color:var(--a);font-weight:600}
+    .wo .lg{position:absolute;left:30px;top:0;font-size:12px;display:flex;gap:14px;transition:opacity .3s}
+    .wo .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+    .wo svg{position:absolute;inset:0;width:680px;height:240px;pointer-events:none}
+    .wo .trend{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:4 4;opacity:0;transition:opacity .4s}
+    .wo .show{opacity:1!important}
+    .wo .hide{opacity:0!important}
+    .iv .stage{position:relative;width:680px;height:240px;background:inherit}
+    .iv .pane{position:absolute;inset:0;transition:opacity .4s}
+    .iv .k{position:absolute;width:20px;height:0;top:96px;border-radius:2px;transition:top .6s cubic-bezier(.4,0,.2,1),height .6s cubic-bezier(.4,0,.2,1)}
+    .iv .k.d{background:color-mix(in srgb,currentColor 35%,transparent)} .iv .k.w{background:var(--a)} .iv .k.c{background:var(--b)}
+    .iv .vt{position:absolute;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s}
+    .iv .zero{position:absolute;left:30px;right:20px;top:96px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+    .iv .bl{position:absolute;bottom:4px;font-size:12px;transform:translateX(-50%);white-space:nowrap;opacity:.75}
+    .iv .lg{position:absolute;left:30px;top:0;font-size:12px;display:flex;gap:14px}
+    .iv .lg span{opacity:.2;transition:opacity .3s} .iv .lg span.on{opacity:.85}
+    .iv .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+    .iv .seg{position:absolute;top:50px;height:34px;width:0;transition:width .5s,left .5s;border-right:1px solid color-mix(in srgb,currentColor 15%,transparent);
+      background:var(--b);color:#fff;font-size:11px;line-height:34px;text-align:center;overflow:hidden;white-space:nowrap}
+    .iv .tot{position:absolute;top:50px;font-size:13px;line-height:34px;font-weight:600;opacity:0;transition:opacity .4s,left .5s;white-space:nowrap}
+    .iv .gz{position:absolute;top:140px;height:14px;opacity:.85}
+    .iv .gl{position:absolute;top:158px;font-size:11px;transform:translateX(-50%);white-space:nowrap;opacity:.7}
+    .iv .gt{position:absolute;top:120px;font-size:10.5px;transform:translateX(-50%);opacity:.45;font-variant-numeric:tabular-nums}
+    .iv .ptr{position:absolute;top:126px;width:0;height:0;border:7px solid transparent;border-top-color:currentColor;transform:translateX(-50%);opacity:0;transition:opacity .4s,left .6s}
+    .iv .rk{position:absolute;left:0;right:0;height:26px;opacity:0;transition:opacity .3s}
+    .iv .rk.show{opacity:1}
+    .iv .rk b{position:absolute;left:40px;width:70px;font-weight:400;font-size:12.5px;line-height:26px}
+    .iv .rk i{position:absolute;left:120px;top:5px;height:16px;border-radius:2px;width:0;transition:width .6s}
+    .iv .rk span{position:absolute;font-size:12px;line-height:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .iv .show{opacity:1!important}
+    .ks svg{width:100%;height:auto;display:block;overflow:visible}
+    .ks .ax{stroke:currentColor;stroke-opacity:.25}
+    .ks .gr{stroke:currentColor;stroke-opacity:.08}
+    .ks .tx{fill:currentColor;font-size:11px;opacity:.55}
+    .ks .sd{transition:transform .8s cubic-bezier(.4,0,.2,1)}
+    .ks .cb{fill:none;stroke:var(--b);stroke-width:2.2}
+    .ks .cg{fill:none;stroke:var(--a);stroke-width:2.2}
+    .ks .gap{fill:var(--b);fill-opacity:.1;opacity:0;transition:opacity .5s}
+    .ks .cur{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 3;opacity:0}
+    .ks .ksl{stroke:currentColor;stroke-width:2.5;opacity:0;transition:opacity .4s}
+    .ks .ksd{fill:currentColor;opacity:0;transition:opacity .4s}
+    .ks .kst{fill:currentColor;font-size:13px;font-weight:600;opacity:0;transition:opacity .4s}
+    .ks .lab{font-size:12px;font-weight:600;opacity:0;transition:opacity .4s}
+    .ks .show{opacity:1!important}
+    .ks .tier{opacity:0;transition:opacity .4s}
+    .rc svg{width:100%;height:auto;display:block;overflow:visible}
+    .rc .ax{stroke:currentColor;stroke-opacity:.3}
+    .rc .gr{stroke:currentColor;stroke-opacity:.08}
+    .rc .tx{fill:currentColor;font-size:11px;opacity:.55}
+    .rc .tb{fill:currentColor;font-size:12px}
+    .rc .pt{fill-opacity:.6}
+    .rc .pt.o{fill-opacity:.1}
+    .rc .roc{fill:none;stroke:var(--a);stroke-width:2.4}
+    .rc .area{fill:var(--a);fill-opacity:.13;opacity:0;transition:opacity .5s}
+    .rc .cp{fill:var(--b);stroke:#fff;stroke-width:1.5}
+    .rc .guide{stroke:var(--b);stroke-opacity:.6;stroke-dasharray:3 3}
+    .rc .thr{stroke:currentColor;stroke-width:1.5}
+    .rc .box{fill:currentColor;fill-opacity:.05}
+    .rc .ref{opacity:0;transition:opacity .4s}
+    .rc .ksl{stroke:var(--b);stroke-width:2.5}
+    .rc .pair{stroke-width:1.6}
+    .rc .fade{opacity:0;transition:opacity .4s}
+    .rc .show{opacity:1!important}
     .release-stack { margin-block: 20px 4px; }
     .release-stack.is-ready .release-stage {
       position: relative;
@@ -539,9 +712,9 @@
     <main>
       <h1>建模学习笔记</h1>
       <p class="note-meta" id="note-meta" aria-label="笔记信息" title="正文按汉字及英文、数字词元统计，不含目录、代码块、公式、图内文字与参考来源；按每分钟 250 字估算，公式和代码研读另需时间。更新时间为北京时间。">
-        <span>当前 <span id="note-word-count">43,340</span> 字</span>
-        <span>预计 <span id="note-reading-minutes">174</span> 分钟读完</span>
-        <span>最近更新 <time id="note-updated-at" datetime="2026-12-02T17:58:51+08:00">2026-12-02 17:58:51</time></span>
+        <span>当前 <span id="note-word-count">45,128</span> 字</span>
+        <span>预计 <span id="note-reading-minutes">181</span> 分钟读完</span>
+        <span>最近更新 <time id="note-updated-at" datetime="2026-12-03T19:08:32+08:00">2026-12-03 19:08:32</time></span>
       </p>
       <section id="s1"><h2>1. 建模问题与基本概念</h2><h3>1.1 建模目标</h3><p class="placeholder">待补充：业务问题、预测目标、观察时点和预测窗口。</p><h3>1.2 常见任务类型</h3><p class="placeholder">待补充：分类、回归、排序、聚类、时间序列等。</p></section>
       <section id="s2"><h2>2. 数据准备与样本设计</h2><h3>2.1 样本定义与标签</h3><p class="placeholder">待补充：样本粒度、正负样本、标签定义及标签成熟期。</p><h3>2.2 数据切分与时间边界</h3><p class="placeholder">待补充：训练集、验证集、测试集，以及时间切分和穿越风险。</p>
@@ -629,7 +802,55 @@ lgb_model = lgb.LGBMClassifier(use_missing=True, zero_as_missing=False)
         <p class="sources">接口规则见 <a href="https://xgboost.readthedocs.io/en/stable/faq.html#how-to-deal-with-missing-values" target="_blank" rel="noopener">XGBoost 缺失值说明</a>、<a href="https://lightgbm.readthedocs.io/en/stable/Advanced-Topics.html#missing-value-handle" target="_blank" rel="noopener">LightGBM 缺失值说明</a>和 <a href="https://lightgbm.readthedocs.io/en/stable/Advanced-Topics.html#categorical-feature-support" target="_blank" rel="noopener">LightGBM 类别编码说明</a>。</p>
 
       </section>
-      <section id="s3"><h2>3. 特征工程</h2><h3>3.1 特征构造</h3><p class="placeholder">待补充。</p><h3>3.2 缺失值、异常值与编码</h3><p>缺失与特殊编码的通用处理见 <a href="#missing-sentinels">2.3 缺失与哨兵值</a>。异常值处理和其他编码方法待补充。</p><h3>3.3 特征筛选与稳定性</h3>
+      <section id="s3"><h2>3. 特征工程</h2><h3>3.1 特征构造</h3><p class="placeholder">待补充。</p><h3>3.2 缺失值、异常值与编码</h3><p>缺失与特殊编码的通用处理见 <a href="#missing-sentinels">2.3 缺失与哨兵值</a>。</p>
+        <h4 id="woe">WOE</h4>
+        <p><strong>WOE（Weight of Evidence，证据权重）</strong>描述一个特征箱里的坏样本是否相对集中。先把连续值分箱或对类别分组，再对每个箱分别计算它占全部坏样本、全部好样本的比例。用 \(B_i,G_i\) 表示第 \(i\) 箱的坏、好样本数，用 \(B,G\) 表示两类总数。</p>
+        <div class="equation">\[p_{b,i}=\frac{B_i}{B},\qquad p_{g,i}=\frac{G_i}{G}\]</div>
+        <div class="equation">\[\mathrm{WOE}_i=\ln\frac{p_{b,i}}{p_{g,i}}\]</div>
+        <p>按动画使用的<strong>坏占比除以好占比</strong>口径，WOE 等于箱内坏好几率与整体坏好几率在对数尺度上的差。箱内坏率高于整体时为正，等于整体时为零，低于整体时为负。若采用好占比除以坏占比，符号整体反转。</p>
+        <p>动画中，第 1 箱有 38 个坏样本和 100 个好样本，分别占全部坏样本的 29.2% 和全部好样本的 10.0%，所以该箱的 WOE 约为 +1.07。该箱内部的坏率则是 \(38/(38+100)\approx27.5\%\)。</p>
+        <div class="credit-demo wo" id="wodemo" role="group" aria-label="WOE五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw" tabindex="0" role="group" aria-label="分箱图表，可横向滚动"><div class="stage">
+            <div class="lg"><span><i style="background:var(--a);opacity:.75"></i>好样本</span><span><i style="background:var(--b)"></i>坏样本</span></div>
+            <div class="zero"><span>WOE = 0</span></div>
+            <svg><polyline class="trend"/></svg>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p><strong>评分卡中的编码</strong>用所属箱的 WOE 替换特征原值，再把编码后的变量送入逻辑回归。分箱边界和 WOE 映射用训练集估计，交叉验证时在各训练折单独拟合。验证集、OOT 和线上应用同一映射。</p>
+        <p>某箱的好样本数或坏样本数为零时，可合并有业务意义的相邻箱，或预先约定平滑。若采用每箱两类计数都加 \(\alpha\) 的方案，共 \(m\) 个箱时，两类分母也分别加上 \(m\alpha\)。缺失、哨兵值和未见类别的映射应随分箱规则一起保存。</p>
+        <p class="sources">公式参照 <a href="https://support.sas.com/documentation/cdl/en/prochp/67530/HTML/default/prochp_hpbin_details03.htm" target="_blank" rel="noopener">SAS WOE 与 IV 文档</a>，本笔记采用与动画一致的坏／好占比顺序。</p>
+        <h3>3.3 特征筛选与稳定性</h3>
+        <h4 id="iv">IV</h4>
+        <p><strong>IV（Information Value，信息值）</strong>汇总单个特征各分箱对好坏样本的区分程度。用各箱的坏好占比差乘以同一口径下的 WOE，再汇总所有箱。</p>
+        <div class="equation">\[\mathrm{IV}_i=(p_{b,i}-p_{g,i})\,\mathrm{WOE}_i\]</div>
+        <div class="equation">\[\mathrm{IV}=\sum_{i=1}^{m}\mathrm{IV}_i\]</div>
+        <p>当两类占比都为正时，占比差和 WOE 同号或同时为零，因此每箱分量非负。两类在所有箱里的分布一致时，IV 为零。若将 WOE 的比值反转，占比差也要反转，IV 数值就保持一致。</p>
+        <p>沿用 WOE 动画中的计数，第 1 箱分量约为 0.206，5 个箱加总后，特征 IV 约为 0.389。用未舍入的分量求和，再保留报告所需的小数位。</p>
+        <div class="credit-demo iv" id="ivdemo" role="group" aria-label="IV五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw" tabindex="0" role="group" aria-label="分箱图表，可横向滚动"><div class="stage">
+            <div class="pane p1">
+              <div class="lg"><span class="l0"><i style="background:color-mix(in srgb,currentColor 35%,transparent)"></i>坏占比 − 好占比</span><span class="l1"><i style="background:var(--a)"></i>WOE</span><span class="l2"><i style="background:var(--b)"></i>IV 分量</span></div>
+              <div class="zero"></div>
+            </div>
+            <div class="pane p2" hidden></div>
+            <div class="pane p3" hidden></div>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p><strong>筛选时结合分箱和样本量</strong>。IV 是单变量指标，会随分箱、样本范围和平滑方式变化。比较同一特征在不同时间窗的 IV 时，沿用固定分箱，并在各窗口按各自的好坏计数和同一平滑规则重算 WOE 与 IV。遇到异常偏高的 IV，检查特征的可用时点、标签代理和小箱。最终结合时间外表现及入模后的增量。</p>
+        <p class="sources">分箱口径与评分卡特征筛选见 <a href="https://support.sas.com/documentation/cdl/en/emcsgs/66008/HTML/default/p1k9g3rmke3kezn1b2q56wvwqamm.htm" target="_blank" rel="noopener">SAS 评分卡分组示例</a>。</p>
+
         <h4 id="tree-multicollinearity">多重共线性</h4>
         <h5>定义与结论</h5>
         <p><strong>多重共线性</strong>指某个特征可被其他特征的线性组合精确或近似表示。例如 \(x_2=2x_1\)，或 \(x_3\approx x_1+x_2\)。两列高度相关是常见情况，但多列联合共线不一定表现为任意两列的相关系数都接近 1；非线性依赖也可能造成信息冗余，不能只看 Pearson 相关。</p>
@@ -2946,8 +3167,80 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
 </code></pre>
         <p><code>mean_test_score</code> 中的 test 指每折留出的验证部分，<strong>不是外部独立测试集</strong>。本示例没有在测试集上选参数；只有方案确定后，才结合测试标签计算最终指标。GridSearchCV 不会自动保存所有候选的全部折模型，也不会自动生成完整 OOF 预测；需要这些结果时另行设计流程。</p>
 </section>
-      <section id="s6"><h2>6. 模型评估与指标</h2><h3>6.1 混淆矩阵及阈值指标</h3><p class="placeholder">待补充。</p><h3>6.2 ROC、AUC 与 KS</h3><p class="placeholder">待补充。</p><h3>6.3 PR、召回率与业务指标</h3><p class="placeholder">待补充。</p><h3>6.4 分箱、校准与稳定性指标</h3><p class="placeholder">待补充。</p></section>
-      <section id="s7"><h2>7. 模型解释与诊断</h2><h3>7.1 特征贡献与解释方法</h3><p class="placeholder">待补充。</p><h3>7.2 分群表现与误差分析</h3><p class="placeholder">待补充。</p></section>
+      <section id="s6"><h2>6. 模型评估与指标</h2><h3>6.1 混淆矩阵及阈值指标</h3><p class="placeholder">待补充。</p><h3>6.2 ROC、AUC 与 KS</h3>
+        <h4 id="roc-auc">ROC 与 AUC</h4>
+        <p>以坏样本为正类，模型分数越高表示风险越高。对任一阈值 \(t\)，把 \(s\ge t\) 的样本判为坏。\(TP(t)\) 是被判为坏的坏样本数，\(FP(t)\) 是被判为坏的好样本数。各自除以实际的坏、好样本总数 \(B,G\)，得到捕获率 TPR 和误判率 FPR。</p>
+        <div class="equation">\[\mathrm{TPR}(t)=\frac{TP(t)}{B}\]</div>
+        <div class="equation">\[\mathrm{FPR}(t)=\frac{FP(t)}{G}\]</div>
+        <p><strong>ROC（Receiver Operating Characteristic）</strong>以 FPR 为横轴、TPR 为纵轴。阈值从高于最高分逐步降到最低分，相同分数的样本一起纳入，ROC 从 \((0,0)\) 连到 \((1,1)\)。</p>
+        <p><strong>AUC（Area Under the Curve）</strong>是 ROC 曲线下的面积，也可以用成对排序来理解。随机选一个坏样本与一个好样本，坏的分数更高记 1 分，同分记半分，反向记 0 分。其平均得分就是 AUC。</p>
+        <div class="equation">\[
+          \begin{aligned}
+          \mathrm{AUC}&amp;=P(s_b&gt;s_g)\\
+                      &amp;\quad+\tfrac12 P(s_b=s_g)
+          \end{aligned}
+        \]</div>
+        <div class="credit-demo rc" id="rcdemo" role="group" aria-label="ROC 与 AUC五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw roc-views"><svg role="img" aria-label="ROC 与 AUC图表" viewBox="0 24 310 256"></svg><svg class="score-view" role="img" aria-label="阈值、分数与捕获比例" viewBox="304 0 376 270"></svg></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p>AUC 在 0 到 1 之间，0.5 是随机排序参照，低于 0.5 时可核对标签编码和分数方向。严格单调递增的分数变换保持排序，因此也保持 AUC。概率是否校准、指定通过率下能捕获多少坏样本，要结合各自的指标评估。</p>
+        <p class="sources">计算口径见 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_curve.html" target="_blank" rel="noopener">ROC 文档</a>和 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html" target="_blank" rel="noopener">ROC AUC 文档</a>。</p>
+
+        <h4 id="ks">KS</h4>
+        <p><strong>KS（Kolmogorov–Smirnov 统计量）</strong>度量好坏样本的分数分布相隔多远。按风险分数从高到低扫描，分别累计坏样本占全部坏样本的比例、好样本占全部好样本的比例。这两条累计曲线在阈值 \(t\) 的值对应 ROC 的 TPR 和 FPR。</p>
+        <p>这里沿用模型梯度表的方向性口径，取累计坏占比减累计好占比的最大值。放到 ROC 图中，就是曲线高出随机对角线的最大垂直距离。两样本 KS 检验的双侧统计量则取累计分布差的最大绝对值。</p>
+        <div class="equation">\[\mathrm{KS}=\max_t\bigl[\mathrm{TPR}(t)-\mathrm{FPR}(t)\bigr]\]</div>
+        <p>ROC 动画使用 600 条模拟样本，下面的 KS 动画使用另一个 60 条样本的例子，所以两处显示的 KS 数值不同。</p>
+        <div class="credit-demo ks" id="ksdemo" role="group" aria-label="KS五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw"><svg role="img" aria-label="KS图表" viewBox="0 0 500 280"></svg></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p>全量 KS 扫描每个不同分数，分箱 KS 只在箱边界计算。方向和样本一致时，箱边界上的最大差不会超过全量阈值的最大差。最大差所在阈值适合作为诊断点，实际策略阈值还要结合通过率和误判成本决定。</p>
+        <p class="sources">双侧统计量与方向性差值的定义见 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html" target="_blank" rel="noopener">SciPy 两样本 KS 文档</a>。</p>
+        <h3>6.3 PR、召回率与业务指标</h3><p class="placeholder">待补充。</p><h3>6.4 分箱、校准与稳定性指标</h3><p class="placeholder">待补充。</p></section>
+      <section id="s7">
+        <h2>7. 模型解释与诊断</h2>
+        <h3>7.1 特征贡献与解释方法</h3>
+        <h4 id="shap">SHAP</h4>
+        <p><strong>SHAP（SHapley Additive exPlanations）</strong>把一条样本的模型输出分解为参考基准和各特征的贡献。对于固定的背景数据与输出尺度，\(\varphi_0\) 是基准输出，\(\varphi_i(x)\) 是特征 \(i\) 对样本 \(x\) 的归因。正值推高输出，负值拉低输出。</p>
+        <div class="equation">\[f(x)=\varphi_0+\sum_{i=1}^{M}\varphi_i(x)\]</div>
+        <p>可以把特征当成共同产生模型输出的参与者。令 \(v_x(S)\) 表示已知样本 \(x\) 中特征子集 \(S\) 的取值后，按解释器的规则处理其余特征得到的期望输出。加入特征 \(i\) 的边际贡献为 \(v_x(S\cup\{i\})-v_x(S)\)。把全部特征的加入顺序等权平均，每种顺序只取一次 \(i\) 加入时的边际贡献，就得到它的 Shapley 值。Tree SHAP 利用树结构计算这类归因。</p>
+        <div class="sp" id="spdemo" role="group" aria-label="SHAP 特征贡献五步动画">
+          <div class="dots" role="group" aria-label="跳转到 SHAP 动画步骤"></div>
+          <p class="sp-title">1. 查看两个客户的预测</p>
+          <div class="desc"></div>
+          <div class="pane p1"><div class="two"></div></div>
+          <div class="pane p2" hidden><div class="nl" role="img" aria-label="特征 A 在六种加入顺序下的边际贡献"></div></div>
+          <div class="pane p3" hidden><div class="nl" role="img" aria-label="三个特征的 SHAP 蜂群图及平均绝对贡献"></div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl">
+            <button type="button" data-k="prev">◀ 上一步</button>
+            <button type="button" data-k="play">▶ 播放</button>
+            <button type="button" data-k="next">下一步 ▶</button>
+          </div>
+        </div>
+        <h5>局部解释与全局汇总</h5>
+        <ul>
+          <li><strong>瀑布图</strong>从基准累加同一条样本的各项贡献，直到该样本的模型输出。解释客户甲的 0.50 时，0.22 表示特征 A 在这套概率归因中的贡献为 22 个百分点。</li>
+          <li><strong>蜂群图</strong>每行对应一个特征，每个点显示一条样本在该特征上的 SHAP 值。横向位置显示贡献的方向和大小，颜色显示特征取值。对选定样本计算平均绝对 SHAP 值，可比较哪些特征的贡献幅度通常更大。</li>
+        </ul>
+        <h5>解释口径</h5>
+        <p>先核对模型输出的尺度，再解释数值。动画在概率尺度上演示，XGBoost 二分类的原始输出则可能是 log-odds。若在原始分数空间计算归因，先将基准和贡献求和，再对总和应用 sigmoid 得到概率。比较客群或模型前，对齐输出尺度、背景数据与特征依赖处理方式。相关特征之间的归因可能随解释口径变化，报告中应将这些值表述为模型预测归因。</p>
+        <p class="sources">参考 <a href="https://papers.nips.cc/paper_files/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html" target="_blank" rel="noopener">SHAP 原始论文</a>、<a href="https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html" target="_blank" rel="noopener">TreeExplainer 文档</a>、<a href="https://shap.readthedocs.io/en/latest/generated/shap.plots.waterfall.html" target="_blank" rel="noopener">瀑布图文档</a>和<a href="https://shap.readthedocs.io/en/latest/generated/shap.plots.beeswarm.html" target="_blank" rel="noopener">蜂群图文档</a>。</p>
+        <h3>7.2 分群表现与误差分析</h3><p class="placeholder">待补充。</p>
+      </section>
       <section id="s8"><h2>8. 部署、监控与迭代</h2><h3>8.1 上线与推理</h3><p class="placeholder">待补充。</p><h3>8.2 监控、漂移与重训</h3>
         <h4 id="distribution-shift">协变量漂移与概念漂移</h4>
         <h5>分布定义</h5>
@@ -3027,6 +3320,15 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
         <div class="release-stack">
           <div class="release-stage">
             <div class="release-deck">
+              <section class="release-card" aria-labelledby="release-1-3">
+                <div class="release-content">
+                  <h3 id="release-1-3">1.3</h3>
+                  <ul>
+                    <li>新增 SHAP 介绍与五步动画，展示单条预测归因、Shapley 值与全局特征贡献。</li>
+                    <li>新增 WOE、IV、ROC/AUC 与 KS 的计算说明和四个动画，覆盖特征分箱与模型区分度评估。</li>
+                  </ul>
+                </div>
+              </section>
               <section class="release-card" aria-labelledby="release-1-2">
                 <div class="release-content">
                   <h3 id="release-1-2">1.2</h3>
