@@ -22,7 +22,10 @@
   <script defer src="note_assets/dart-demo.js"></script>
   <script defer src="note_assets/release-stack.js"></script>
   <script defer src="note_assets/shap-demo.js"></script>
+  <script defer src="note_assets/guided-demo.js"></script>
   <script defer src="note_assets/credit-metrics-demos.js"></script>
+  <script defer src="note_assets/sampling-demos.js"></script>
+  <script defer src="note_assets/xgb-split-demos.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <style>
     :root { color-scheme: light; --ink: #20242b; --muted: #5d6673; --line: #e6e9ee; --accent: #315ea8; --paper: #fff; --wash: #f5f7fa; --note-font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -585,6 +588,123 @@
     .rc .pair{stroke-width:1.6}
     .rc .fade{opacity:0;transition:opacity .4s}
     .rc .show{opacity:1!important}
+
+    .sampling-demo { container-type:inline-size; }
+    .sampling-demo .sw { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#d9dee6 transparent; }
+    .bq .fq { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; font-size:12px; }
+    .bq .fq button { padding:3px 9px; border:1px solid #c9d1de; border-radius:6px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+    .bf .stage{position:relative;width:680px;height:236px;background:inherit}
+    .bf .sd{position:absolute;left:calc(37px + var(--column) * 22px);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;transition:opacity .35s,transform .35s}
+    .bf .sd.g{background:var(--a)} .bf .sd.b{background:var(--b)}
+    .bf .sd.off{opacity:.12;transform:scale(.7)}
+    .bf .lab{position:absolute;font-size:12px;opacity:.6;white-space:nowrap}
+    .bf .trees{position:absolute;left:300px;top:16px;display:flex;gap:6px}
+    .bf .tc{width:30px;height:26px;border-radius:6px;font-size:11px;line-height:24px;text-align:center;box-sizing:border-box;border:1px solid #d9dee6;opacity:.45;transition:all .3s}
+    .bf .tc.on{opacity:1;border-color:var(--a);color:var(--a);background-color:color-mix(in srgb,var(--a) 10%,transparent)}
+    .bf .tc.done{opacity:.8}
+    .bf .stat{position:absolute;left:300px;top:64px;width:370px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .bf .box{border-radius:8px;padding:8px 12px;font-size:12.5px;background:color-mix(in srgb,currentColor 5%,transparent);transition:opacity .3s}
+    .bf .box b{display:block;font-size:20px;font-variant-numeric:tabular-nums;font-weight:600}
+    .bf .box.u b{color:var(--a)}
+    .bf .lg{position:absolute;left:300px;top:211px;font-size:12px;display:flex;gap:14px;opacity:.75}
+    .bf .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+    .bq .stage{position:relative;width:680px;height:236px;background:inherit}
+    .bq .lab{position:absolute;left:20px;font-size:12px;opacity:.6}
+    .bq .sd{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--a);transition:opacity .3s,transform .3s}
+    .bq .sd.off{opacity:.12;transform:scale(.7)}
+    .bq .tr{position:absolute;top:128px;width:44px;height:52px;border-radius:8px;box-sizing:border-box;text-align:center;font-size:11.5px;line-height:1.3;padding-top:7px;border:1px solid #d9dee6;opacity:.25;transition:opacity .3s,background-color .3s,border-color .3s}
+    .bq .tr b{display:block;font-size:13px}
+    .bq .tr.show{opacity:1}
+    .bq .tr.cur{outline:2px solid currentColor;outline-offset:1px}
+    .bq .tr.s0{background-color:color-mix(in srgb,var(--a) 14%,transparent);border-color:color-mix(in srgb,var(--a) 50%,transparent)}
+    .bq .tr.s1{background-color:color-mix(in srgb,var(--b) 16%,transparent);border-color:color-mix(in srgb,var(--b) 55%,transparent)}
+    .bq .tr.all{background-color:color-mix(in srgb,currentColor 6%,transparent)}
+    .bq .rs{position:absolute;top:186px;width:0;height:0;border:6px solid transparent;border-bottom-color:var(--b);opacity:0;transition:opacity .3s}
+    .bq .rs.show{opacity:1}
+    .bq .rst{position:absolute;top:200px;font-size:10.5px;color:var(--b);transform:translateX(-50%);white-space:nowrap;opacity:0;transition:opacity .3s}
+    .bq .rst.show{opacity:1}
+    .bq .fq button.on{border-color:var(--a);color:var(--a)}
+    .ff .stage{position:relative;width:680px;height:236px;background:inherit}
+    .ff .pane{position:absolute;inset:0;transition:opacity .4s}
+
+    .ff .hd{position:absolute;top:0;width:44px;text-align:center;font-size:12px;transition:opacity .3s,color .3s}
+    .ff .hd i{display:block;margin:2px auto 0;width:30px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 15%,transparent);position:relative;overflow:hidden}
+    .ff .hd i b{position:absolute;left:0;top:0;bottom:0;background:var(--a);opacity:.7}
+    .ff .hd.off{opacity:.25}
+    .ff .hd.best{color:var(--b);font-weight:600}
+    .ff .hd.best i b{background:var(--b);opacity:1}
+    .ff .cl{position:absolute;width:42px;height:13px;border-radius:2px;background:color-mix(in srgb,var(--a) 22%,transparent);transition:opacity .3s,background-color .3s}
+    .ff .cl.off{opacity:.12}
+    .ff .cl.bc{background:color-mix(in srgb,var(--b) 40%,transparent)}
+    .ff .side{position:absolute;left:560px;top:30px;width:120px;font-size:12px}
+    .ff .tc{display:inline-block;width:28px;height:22px;margin:0 4px 6px 0;border-radius:5px;font-size:11px;line-height:20px;text-align:center;box-sizing:border-box;border:1px solid #d9dee6;opacity:.45;transition:all .3s}
+    .ff .tc.on{opacity:1;border-color:var(--a);color:var(--a);background-color:color-mix(in srgb,var(--a) 10%,transparent)}
+    .ff .big{font-size:20px;font-weight:600;color:var(--a);font-variant-numeric:tabular-nums}
+    .ff .nd{position:absolute;width:250px;border-radius:9px;padding:6px 10px;box-sizing:border-box;font-size:12px;border:1px solid #d9dee6;background:inherit;opacity:0;transition:opacity .4s}
+    .ff .nd.show{opacity:1}
+    .ff .nd .chips{display:flex;gap:3px;margin-top:4px}
+    .ff .nd .chips span{flex:1;text-align:center;font-size:10.5px;border-radius:3px;padding:1px 0;background:color-mix(in srgb,var(--a) 16%,transparent)}
+    .ff .nd .chips span.off{opacity:.2;background:color-mix(in srgb,currentColor 10%,transparent)}
+    .ff .nd .chips span.best{background:var(--b);color:#fff}
+    .ff svg{position:absolute;inset:0;width:680px;height:236px;pointer-events:none}
+    .ff svg path{fill:none;stroke:currentColor;stroke-opacity:.25;stroke-width:1.2;opacity:0;transition:opacity .4s}
+    .ff svg path.show{opacity:1}
+
+    .bq .fq button[aria-pressed="true"] { border-color:var(--a); background:#eff1fb; color:var(--a); }
+    .sampling-demo .chart-scroll-hint { display:none; margin:8px 0 0; color:var(--muted); font-size:12px; }
+    @container (max-width: 679px) {
+      .bq .chart-scroll-hint, .ff .chart-scroll-hint { display:block; }
+      .bf .stage { width:100%; height:440px; }
+      .bf .sd { left:calc(7% + var(--column) * 9.5%); }
+      .bf .trees { left:0; right:0; top:242px; gap:3px; }
+      .bf .tc { min-width:0; }
+      .bf .stat { left:0; right:0; top:275px; width:auto; gap:6px; }
+      .bf .box { padding:6px 8px; }
+      .bf .lg { left:0; right:0; top:415px; gap:7px; font-size:11px; flex-wrap:wrap; }
+    }
+    .qs svg{width:100%;height:auto;display:block}
+    .qs .ax{stroke:currentColor;stroke-opacity:.3}
+    .qs .tx{fill:currentColor;font-size:11px;opacity:.55}
+    .qs .pt{fill:var(--a)}
+    .qs .hb{fill:var(--a);fill-opacity:.35;transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .6s cubic-bezier(.4,0,.2,1)}
+    .qs .ex{stroke:currentColor;stroke-opacity:.35;stroke-width:1;opacity:0;transition:opacity .25s}
+    .qs .cut{stroke-width:2;stroke-dasharray:5 4;opacity:0;transition:opacity .35s,transform .7s cubic-bezier(.4,0,.2,1)}
+    .qs .cut.e{stroke:currentColor;stroke-opacity:.5} .qs .cut.w{stroke:var(--b)}
+    .quantile-bin-labels { display:flex; flex-wrap:wrap; gap:6px 10px; color:var(--muted); font-size:12px; }
+    .quantile-bin-labels span { padding:2px 7px; border-radius:5px; background:#eef1f5; }
+    .qs .cum{fill:none;stroke:var(--b);stroke-width:1.8;opacity:0;transition:opacity .4s}
+    .qs .gd{stroke:var(--b);stroke-opacity:.35;stroke-dasharray:2 3;opacity:0;transition:opacity .4s}
+    .qs .gt{fill:var(--b);font-size:10.5px;opacity:0;transition:opacity .4s}
+    .qs .tag{font-size:12px;font-weight:600;opacity:0;transition:opacity .4s}
+    .qs .show{opacity:1!important}
+    .sa { --c:#168074; container-type:inline-size; }
+    .sa svg{width:100%;min-width:510px;height:auto;display:block}
+    .sa .sw { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#d9dee6 transparent; }
+    .sa .chart-scroll-hint { display:none; margin:8px 0 0; color:var(--muted); font-size:12px; }
+    @container (max-width: 509px) { .sa .chart-scroll-hint { display:block; } }
+    .sa .ax{stroke:currentColor;stroke-opacity:.3}
+    .sa .tx{fill:currentColor;font-size:11px;opacity:.55}
+    .sa .gv{fill:currentColor;font-size:10.5px;opacity:.7;transition:opacity .3s;font-variant-numeric:tabular-nums}
+    .sa .pt{fill:color-mix(in srgb,currentColor 40%,transparent);transition:fill .3s,opacity .3s}
+    .sa .pt.L{fill:var(--a)} .sa .pt.R{fill:var(--b)}
+    .sa .mbox{fill:color-mix(in srgb,currentColor 5%,transparent);stroke:currentColor;stroke-opacity:.25;stroke-dasharray:4 3}
+    .sa .mq{fill:currentColor;font-size:11px;text-anchor:middle;opacity:.7}
+    .sa .bd{stroke:currentColor;stroke-width:2;stroke-dasharray:4 3;opacity:0;transition:opacity .3s,transform .35s}
+    .sa .gb{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .3s}
+    .sa .gb.r{fill:color-mix(in srgb,currentColor 35%,transparent)} .sa .gb.l{fill:var(--c)}
+    .sa .gb.best{fill:var(--b)}
+    .sa .gl{font-size:10px;text-anchor:middle;opacity:0;transition:opacity .3s;fill:currentColor;font-variant-numeric:tabular-nums}
+    .sa .lg{font-size:11.5px;fill:currentColor;opacity:.75}
+    .sa .tree{opacity:0;transition:opacity .4s}
+    .sa .nd{fill:color-mix(in srgb,currentColor 4%,transparent);stroke:currentColor;stroke-opacity:.3}
+    .sa .ndt{fill:currentColor;font-size:12px;text-anchor:middle}
+    .sa .eg{fill:none;stroke:currentColor;stroke-opacity:.35;stroke-width:1.4}
+    .sa .eg.def{stroke:var(--c);stroke-opacity:1;stroke-width:2.4}
+    .sa .np{fill:var(--c);transition:transform .9s cubic-bezier(.4,0,.2,1)}
+    .sa .show{opacity:1!important}
+    .sa .hide{opacity:0!important}
+
+      .sa .gb.negative{transform-origin:50% 0}
     .release-stack { margin-block: 20px 4px; }
     .release-stack.is-ready .release-stage {
       position: relative;
@@ -712,9 +832,9 @@
     <main>
       <h1>建模学习笔记</h1>
       <p class="note-meta" id="note-meta" aria-label="笔记信息" title="正文按汉字及英文、数字词元统计，不含目录、代码块、公式、图内文字与参考来源；按每分钟 250 字估算，公式和代码研读另需时间。更新时间为北京时间。">
-        <span>当前 <span id="note-word-count">45,128</span> 字</span>
-        <span>预计 <span id="note-reading-minutes">181</span> 分钟读完</span>
-        <span>最近更新 <time id="note-updated-at" datetime="2026-12-03T19:08:32+08:00">2026-12-03 19:08:32</time></span>
+        <span>当前 <span id="note-word-count">46,671</span> 字</span>
+        <span>预计 <span id="note-reading-minutes">187</span> 分钟读完</span>
+        <span>最近更新 <time id="note-updated-at" datetime="2026-12-04T19:04:18+08:00">2026-12-04 19:04:18</time></span>
       </p>
       <section id="s1"><h2>1. 建模问题与基本概念</h2><h3>1.1 建模目标</h3><p class="placeholder">待补充：业务问题、预测目标、观察时点和预测窗口。</p><h3>1.2 常见任务类型</h3><p class="placeholder">待补充：分类、回归、排序、聚类、时间序列等。</p></section>
       <section id="s2"><h2>2. 数据准备与样本设计</h2><h3>2.1 样本定义与标签</h3><p class="placeholder">待补充：样本粒度、正负样本、标签定义及标签成熟期。</p><h3>2.2 数据切分与时间边界</h3><p class="placeholder">待补充：训练集、验证集、测试集，以及时间切分和穿越风险。</p>
@@ -1485,6 +1605,23 @@ print(roc_auc_score(y_eval, eval_probability))</code></pre>
         <p>所以“XGBoost 使用预排序”要结合具体树方法理解，不能概括为所有 XGBoost 训练都逐一枚举原始数值切点。</p>
         <p class="sources">依据：<a href="https://arxiv.org/abs/1603.02754" target="_blank" rel="noopener">XGBoost 原始论文第 3.1、4.1 节</a>、<a href="https://xgboost.readthedocs.io/en/stable/treemethod.html" target="_blank" rel="noopener">官方 Tree Methods 文档</a>。数值例子为独立构造。</p>
 
+        <h6 id="xgboost-quantile">加权分位点</h6>
+        <p>分位点把数值轴切成若干区间，让建树只需在一组较少的候选边界上比较。按样本数分位时，目标是让每箱的样本数接近。<strong>加权分位点</strong>则按权重的累计比例找边界。对于 <code>approx</code>，先将根节点中该特征的有效取值按大小排列，以当轮样本 Hessian \(h_i\) 作为分位权重。下式中求和范围都是该特征的有效样本。</p>
+        <div class="equation">\[r(z)=\frac{\sum_{x_i\le z}h_i}{\sum_i h_i}\]</div>
+        <p>动画用 4 个箱示意，在累计权重达到 25%、50%、75% 附近选边界。取值重复或权重集中时，各箱的权重可以相差较多。加权分位数摘要用于在大量数据上近似查找这些边界。最终还要用候选左右两侧的梯度、Hessian 和正则化项计算分裂增益。</p>
+        <div class="credit-demo xgb-split-demo qs" id="qsdemo" role="group" aria-label="分位点与近似分裂五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw"><svg role="img" aria-label="分位点与近似分裂图表" viewBox="-4 -18 700 276"></svg></div>
+          <div class="quantile-bin-labels" aria-label="从左到右的分箱统计"></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p><code>approx</code> 在每棵树构建前，根据当轮的 Hessian 生成候选边界。<code>hist</code> 在训练前按用户提供的样本权重建立全局分箱，无显式权重时按等权处理，后续各轮沿用这些边界。两者评估分裂时都使用当轮的导数统计。<code>max_bin</code> 控制分箱数量上限。</p>
+        <p class="sources">加权分位点与两种树方法见 <a href="https://arxiv.org/abs/1603.02754" target="_blank" rel="noopener">XGBoost 论文第 3.3 节及附录 A</a>与 <a href="https://xgboost.readthedocs.io/en/stable/treemethod.html" target="_blank" rel="noopener">XGBoost 树方法文档</a>。</p>
+
         <h6 id="xgboost-depthwise">按层生长</h6>
         <p>按层生长也称 depth-wise。XGBoost 对应的参数值是 <code>grow_policy="depthwise"</code>，核心是<strong>优先处理离根更近的可扩展节点</strong>：先处理根，再处理深度 1 的节点，随后向更深层扩展。每个节点都在自己的样本子集上搜索最佳可行分裂。</p>
         <p>五步动画使用 <code>tree_method="hist"</code>、<code>grow_policy="depthwise"</code>、<code>max_depth=4</code>、<code>max_leaves=5</code>，其他约束允许图中分裂。图中数值是假设的最佳可行分裂增益。示例按 XGBoost 3.2.0 的调度规则排列同层候选，节点编号小的排在前面。动画逐个展开，训练时可以成批处理。</p>
@@ -1555,6 +1692,27 @@ print(roc_auc_score(y_eval, eval_probability))</code></pre>
           \end{aligned}\]</span>
         </div>
         <p>两式的父节点评分与叶子数惩罚相同，因此关键是缺失样本并入哪一侧后，子节点的目标改善更大。同一列在不同节点、不同树上，默认方向都可能不同；同一节点则对该特征缺失的样本使用同一默认侧。</p>
+
+        <h5 id="xgboost-sparsity">稀疏感知分裂</h5>
+        <p>稀疏感知分裂利用当前节点中候选特征的<strong>有效条目</strong>来做数值搜索。对一个特征，先有父节点的梯度和 Hessian 合计 \((G,H)\)，这些合计包括缺失样本。原论文用两个扫描方向展示如何同时比较阈值与缺失分支。</p>
+        <ol>
+          <li><strong>从小到大扫描。</strong>累加阈值左边有值项的 \((G_L,H_L)\)，用父节点合计减去左侧得到右侧，因此缺失项计入右侧。</li>
+          <li><strong>从大到小扫描。</strong>先累加右边有值项，再用总量减得到左侧，因此缺失项计入左侧。</li>
+          <li><strong>比较可行增益。</strong>在特征、阈值和缺失方向的候选中选最佳分裂，并保存该节点的默认方向。直方图方法通过分箱统计形成候选，缺失项也可用总量与有效项之差处理。</li>
+        </ol>
+        <p>动画展示 8 个有效值之间的 7 个内部边界。以 \(x&lt;4.05\) 为例，在 \(\lambda=1,\gamma=0\) 的简化目标下，缺失送右的增益约为 0.48，送左约为 2.51，因而该节点把左侧设为缺失默认分支。实际搜索还可考虑把所有有效项和所有缺失项分开的边界，并检查子节点统计是否满足约束。</p>
+        <div class="credit-demo xgb-split-demo sa" id="sademo" role="group" aria-label="稀疏感知分裂五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <p class="chart-scroll-hint">可横向滑动查看完整分裂图。</p>
+          <div class="sw" tabindex="0" role="group" aria-label="稀疏感知分裂图表，可横向滚动"><svg role="img" aria-label="分裂增益与缺失默认方向" viewBox="-4 -18 700 296"></svg></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p>按有效项扫描时，候选计算可随有效条目数减少，稀疏输入尤其受益。稀疏矩阵未存储的位置会按缺失处理，显式存储的零通常是合法取值。训练和预测应对齐数据表示与 <code>missing</code> 的配置。</p>
+        <p class="sources">算法和输入语义见 <a href="https://arxiv.org/abs/1603.02754" target="_blank" rel="noopener">XGBoost 论文第 3.4 节</a>及 <a href="https://xgboost.readthedocs.io/en/stable/faq.html#why-do-i-see-different-results-with-sparse-and-dense-data" target="_blank" rel="noopener">XGBoost 稀疏与稠密输入说明</a>。</p>
 
         <h5>预测时：直接沿保存的默认分支走</h5>
         <p>若特征有值，就按阈值判断；若特征缺失，就走训练时保存的默认分支，直到叶子并输出该树的分数。例如某节点保存“\(x&lt;4\)，缺失走右”，那么 \(x=2\) 走左，\(x=8\) 走右，\(x=\mathrm{NaN}\) 也走右。多棵树的输出仍按加法模型累加。</p>
@@ -1672,6 +1830,7 @@ print(roc_auc_score(y_eval, eval_probability))</code></pre>
         <div class="callout"><strong>与训练、预测的关系：</strong>没被某轮抽中的样本，只是不参与那一轮建树，仍会由整体模型计算预测；推理时沿已经学好的树执行，不会重新随机抽行或抽列。</div>
         <p><strong>别混淆采样层级：</strong><code>colsample_bytree</code> 是每棵树选一次；<code>colsample_bylevel</code> 是每个深度层再选；<code>colsample_bynode</code> 是评估节点分裂时再选。若组合设置，列采样会在上一级已选特征集合中继续进行。仅设置 <code>colsample_bytree</code>，不意味着每个节点都会重新抽一套特征。</p>
         <p class="sources">依据：<a href="https://xgboost.readthedocs.io/en/stable/parameter.html#parameters-for-tree-booster" target="_blank" rel="noopener">XGBoost 官方树模型采样参数说明</a>。其他行采样策略的选样概率可能不同；上面的数量例子用于解释均匀采样，不是固定数量承诺。</p>
+        <p>普通 LightGBM bagging 还可设置刷新频率，让同一批样本连续用于多个提升轮次。<a href="#lightgbm-bagging-freq">对照样本采样频率的动画</a>。</p>
 
         <h6 id="xgboost-imbalance">类别不平衡与小样本</h6>
         <p>与 LightGBM 自动平衡的对照、适用场景及概率影响，见 <a href="#class-imbalance-weighting">类别平衡权重</a>。</p>
@@ -2188,6 +2347,67 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
         <p class="sources">约束关系和 leaf-wise 风险依据 <a href="https://lightgbm.readthedocs.io/en/stable/Parameters-Tuning.html#tune-parameters-for-the-leaf-wise-best-first-tree" target="_blank" rel="noopener">官方按叶生长调参指南</a>与 <a href="https://lightgbm.readthedocs.io/en/stable/Parameters.html" target="_blank" rel="noopener">参数说明</a>；XGBoost 策略支持见 <a href="https://xgboost.readthedocs.io/en/stable/treemethod.html" target="_blank" rel="noopener">Tree Methods</a>。</p>
 
         <h4 id="lightgbm-sampling-compression">采样与压缩</h4>
+        <h5 id="lightgbm-bagging-fraction">样本采样率</h5>
+        <p><code>bagging_fraction</code> 控制普通 bagging 每次抽样的行比例，范围是 \((0,1]\)，默认 1。设为 0.8 时，每次从训练样本中不放回抽取约 80% 的行。动画固定从 100 行中抽 80 行，便于比较每轮入样与未入样的记录。要启用普通行采样，还要把 <code>bagging_freq</code> 设为正整数。</p>
+        <div class="credit-demo sampling-demo bf" id="bfdemo" role="group" aria-label="样本采样率五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw" tabindex="0" role="group" aria-label="样本采样率图表，可横向滚动"><div class="stage">
+            <div class="lab" style="left:30px;top:-2px">100 个样本</div>
+            <div class="trees"></div>
+            <div class="stat">
+              <div class="box u"><span>这棵树用的样本</span><b class="nu">100</b></div>
+              <div class="box"><span>这棵树没用的样本</span><b class="nn">0</b></div>
+              <div class="box"><span>其中坏样本占比</span><b class="br">15%</b></div>
+              <div class="box"><span>参数</span><b class="pv" style="font-size:13px;line-height:30px"></b></div>
+            </div>
+            <div class="lg"><span><i style="background:var(--a)"></i>好样本</span><span><i style="background:var(--b)"></i>坏样本</span><span><i style="background:currentColor;opacity:.15"></i>这棵树没用</span></div>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p>二分类可以分别用 <code>pos_bagging_fraction</code> 和 <code>neg_bagging_fraction</code> 控制正、负类采样率，并设置正的 <code>bagging_freq</code>。启用这种按类别采样后，行比例由两类各自的采样率决定。下采样好样本会改变建树所见的类别比例，评估仍用原分布的验证集和 OOT。<a href="#class-imbalance-weighting">类别平衡权重</a></p>
+
+        <h5 id="lightgbm-bagging-freq">样本采样频率</h5>
+        <p><code>bagging_freq</code> 决定每隔几轮重新抽样，默认 0，表示关闭普通 bagging。设为 1 时每轮重抽。设为 \(k&gt;1\) 时，每批样本连续使用 \(k\) 轮。固定 <code>bagging_fraction=0.8</code>、<code>bagging_freq=3</code> 时，第 1–3 轮用第一批约 80% 的样本，第 4–6 轮用第二批约 80%。动画公式中的 \(g(t)\) 表示第 \(t\) 轮使用的样本批次。</p>
+        <div class="credit-demo sampling-demo bq" id="bqdemo" role="group" aria-label="样本采样频率五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="fq" role="group" aria-label="试选样本采样频率"><span>试选频率</span><button type="button" data-f="0" aria-pressed="false">0</button><button type="button" data-f="1" aria-pressed="false">1</button><button type="button" data-f="2" aria-pressed="false">2</button><button type="button" data-f="3" aria-pressed="false">3</button><button type="button" data-f="6" aria-pressed="false">6</button></div>
+          <p class="chart-scroll-hint">可横向滑动查看完整批次。</p>
+          <div class="sw" tabindex="0" role="group" aria-label="样本采样频率图表，可横向滚动"><div class="stage">
+            <div class="lab" style="top:0">当前树使用的样本（共 40 个）</div>
+            <div class="lab" style="top:104px">12 轮迭代，每格标出本轮使用的样本批次</div>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p>改变频率会改变同一批样本连续使用的轮数。每次抽多少仍由采样率控制。XGBoost 的 <code>subsample</code> 在每个提升轮次执行一次采样。<a href="#xgboost-sampling">XGBoost 行列采样</a></p>
+
+        <h5 id="lightgbm-feature-fraction">特征采样率</h5>
+        <p><code>feature_fraction</code> 控制每棵树可用于分裂搜索的候选特征比例，范围是 \((0,1]\)，默认 1。设为 0.7 时，每棵树从 10 个特征中抽约 7 个作为候选。它可独立启用，与 <code>bagging_freq</code> 无关。</p>
+        <div class="credit-demo sampling-demo ff" id="ffdemo" role="group" aria-label="特征采样率五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <p class="chart-scroll-hint">可横向滑动查看完整图表。</p>
+          <div class="sw" tabindex="0" role="group" aria-label="特征采样率图表，可横向滚动"><div class="stage">
+            <div class="pane p1">
+              <div class="side"><div class="trees"></div><div style="margin-top:8px;opacity:.6">这棵树能用的特征</div><div class="big nf">10 / 10</div></div>
+            </div>
+            <div class="pane p2" hidden><svg><path class="e1"/><path class="e2"/></svg></div>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <p><code>feature_fraction_bynode</code> 在节点搜索时再抽一次。如果两个比例都小于 1，节点从该树已有的候选列里继续抽样。设为 0.8 和 0.75 时，节点的有效特征比例约为 \(0.8\times0.75=0.6\)，实际候选数受取整和可用特征影响。动画里的 \(8\times7\) 只是参与建树的行列范围示意。</p>
+        <p>行列采样会减少部分训练记录或特征参与单轮建树的机会。对照调参时，可固定其他设置，观察验证集和 OOT 的变化。采样过低会增加小客群或关键特征在一轮中缺席的概率。<a href="https://lightgbm.readthedocs.io/en/stable/Parameters.html#bagging_fraction" target="_blank" rel="noopener">LightGBM 采样参数</a> · <a href="https://xgboost.readthedocs.io/en/stable/parameter.html#parameters-for-tree-booster" target="_blank" rel="noopener">XGBoost 树模型参数</a></p>
+
 <h5>GOSS</h5>
         <p>GOSS 全称是 <strong>Gradient-based One-Side Sampling</strong>，即基于梯度的单边采样。</p>
         <p><strong>为什么叫“单边”？</strong>按原始论文的思路，先用绝对梯度 \(|g_i|\) 的大小把样本分成两组。大梯度组全部保留，<strong>随机抽样只发生在小梯度组</strong>，因此叫“单边”。抽中的小梯度样本会加权补偿，用于估计分裂收益。</p>
@@ -3320,6 +3540,15 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
         <div class="release-stack">
           <div class="release-stage">
             <div class="release-deck">
+              <section class="release-card" aria-labelledby="release-1-4">
+                <div class="release-content">
+                  <h3 id="release-1-4">1.4</h3>
+                  <ul>
+                    <li>补充 LightGBM 的样本采样率、样本采样频率和特征采样率，加入三段动画展示抽样、批次复用和节点候选特征。</li>
+                    <li>补充 XGBoost 的加权分位点与稀疏感知分裂，加入候选边界和缺失默认方向的演示。</li>
+                  </ul>
+                </div>
+              </section>
               <section class="release-card" aria-labelledby="release-1-3">
                 <div class="release-content">
                   <h3 id="release-1-3">1.3</h3>
