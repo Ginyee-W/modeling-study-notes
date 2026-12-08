@@ -26,7 +26,11 @@
   <script defer src="note_assets/credit-metrics-demos.js"></script>
   <script defer src="note_assets/sampling-demos.js"></script>
   <script defer src="note_assets/xgb-split-demos.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <script defer src="note_assets/optuna-tpe-demo.js"></script>
+  <script defer src="note_assets/bayes-opt-demo.js"></script>
+  <script defer src="note_assets/tree-pruning-demos.js"></script>
+  <script defer src="note_assets/resampling-demos.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" onerror="const fallback = document.createElement('script'); fallback.src = 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js'; document.head.append(fallback);"></script>
   <style>
     :root { color-scheme: light; --ink: #20242b; --muted: #5d6673; --line: #e6e9ee; --accent: #315ea8; --paper: #fff; --wash: #f5f7fa; --note-font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
     * { box-sizing: border-box; }
@@ -705,6 +709,137 @@
     .sa .hide{opacity:0!important}
 
       .sa .gb.negative{transform-origin:50% 0}
+    .op .stage { display:grid; grid-template-columns:minmax(0, 420fr) minmax(0, 248fr); gap:12px; align-items:start; }
+    .op svg{width:100%;height:auto;display:block}
+    /* 循环图 */
+    .op .bx{fill:color-mix(in srgb,currentColor 4%,transparent);stroke:currentColor;stroke-opacity:.25;transition:stroke .3s,fill .3s}
+    .op .bx.dash{stroke-dasharray:4 3}
+    .op .bx.on{stroke:var(--a);stroke-opacity:1;fill:color-mix(in srgb,var(--a) 9%,transparent)}
+    .op .bt{fill:currentColor;font-size:13px;font-weight:600}
+    .op .bs{fill:currentColor;font-size:11.5px;opacity:.6}
+    .op .ar{fill:none;stroke:currentColor;stroke-opacity:.4;stroke-width:1.5}
+    .op .tk{fill:var(--b);transition:none}
+    .op .tx{fill:currentColor;font-size:11px;opacity:.55}
+    /* 代码 */
+    .op pre{margin:0;font:12.5px/1.75 ui-monospace,Menlo,monospace;padding:8px 0}
+    .op .ln{display:flex;flex-direction:column;align-items:flex-start;padding:0 8px;border-radius:5px;opacity:.45;transition:opacity .3s,background-color .3s}
+    .op .ln.on{opacity:1;background:color-mix(in srgb,var(--a) 10%,transparent)}
+    .op .ln code{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;background:none;padding:0}
+    .op .ln i{font-style:normal;font:11px -apple-system,"PingFang SC",sans-serif;color:var(--a);opacity:0;transition:opacity .3s;white-space:nowrap}
+    .op .ln.on i{opacity:1}
+    /* 散点图 */
+    .op .ax{stroke:currentColor;stroke-opacity:.3}
+    .op .pt{transition:fill .3s,opacity .3s}
+    .op .pt.rnd{fill:color-mix(in srgb,currentColor 45%,transparent)} .op .pt.good{fill:var(--b)} .op .pt.bad{fill:var(--a);opacity:.55} .op .pt.new{fill:var(--c);stroke:currentColor;stroke-width:1.5}
+    .op .bl{stroke:var(--b);stroke-dasharray:4 3;stroke-width:1.4}
+    .op .lg{fill:currentColor;font-size:11.5px;opacity:.85}
+    /* 剪枝曲线 */
+    .op .cv{fill:none;stroke-width:1.8;stroke-linecap:round}
+    .op .cv.ok{stroke:var(--a)} .op .cv.pr{stroke:currentColor;stroke-opacity:.35} .op .cv.st{stroke:currentColor;stroke-opacity:.25;stroke-dasharray:3 3}
+    .op .xx{stroke:var(--r);stroke-width:2}
+    /* 历史表 */
+    .op .hist { min-width:0; }
+    .op .hh{font-size:12px;opacity:.6;margin-bottom:2px}
+    .op .hb{font-size:12px;margin-bottom:4px;min-height:18px}
+    .op .hb b{color:var(--b)}
+    .op table{border-collapse:separate;border-spacing:0 2px;width:100%;font-size:11.5px;font-variant-numeric:tabular-nums;margin:0}
+    .op th{font-weight:600;opacity:.55;text-align:right;padding:0 4px} .op th:first-child,.op td:first-child{text-align:left}
+    .op td{text-align:right;padding:1px 4px;background:color-mix(in srgb,currentColor 4%,transparent)}
+    .op td:first-child{border-radius:4px 0 0 4px} .op td:last-child{border-radius:0 4px 4px 0}
+    .op tr.best td{background:color-mix(in srgb,var(--b) 15%,transparent);font-weight:600}
+    .op tr.pr td{opacity:.55}
+    .op td.s{font-size:10.5px;opacity:.7}
+    .op .show{opacity:1!important}
+    .op .fade{opacity:0;transition:opacity .4s}
+
+    .op { --c:#137a6d; }
+    .op .lp { min-width:0; }
+    .op .ln i:empty { display:none; }
+    .op .ln:not(.on) i { display:none; }
+    .op .code-panel { grid-column:1/-1; background:#f3f5fa; border-radius:8px; padding-block:8px; }
+    .op .code-panel pre { overflow:visible; white-space:normal; }
+    @media (max-width: 980px) {
+      .op .stage { grid-template-columns:1fr; }
+      .op .lp svg { max-width:480px; margin-inline:auto; }
+    }
+    .bo { --c:#167f73; container-type:inline-size; }
+    .bo .sw { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#d9dee6 transparent; background:#fff; border:1px solid var(--line); border-radius:8px; }
+    .bo svg { display:block; width:100%; height:auto; min-width:480px; }
+    .bo .chart-hint { display:none; margin:4px 0 0; color:var(--muted); font-size:12px; }
+    @container (width < 482px) { .bo .chart-hint { display:block; } }
+    .bo .ax { stroke:#ccd4e0; }
+    .bo .tx { fill:#546173; font-size:12px; }
+    .bo .lg { fill:#38475e; font-size:12px; }
+    .bo .truth { fill:none; stroke:#657083; stroke-width:1.8; stroke-dasharray:5 4; }
+    .bo .band { fill:var(--a); fill-opacity:.16; }
+    .bo .mean { fill:none; stroke:var(--a); stroke-width:2.2; }
+    .bo .ei { fill:var(--c); fill-opacity:.15; stroke:var(--c); stroke-width:1.8; }
+    .bo .pt { fill:#da8036; stroke:#fff; stroke-width:1.5; }
+    .bo .pt.new { stroke:#70411c; stroke-width:2; }
+    .bo .nx { stroke:var(--c); stroke-width:1.6; stroke-dasharray:3 3; }
+    .bo .nxd { fill:var(--c); }
+    .bo .fade { opacity:0; transition:opacity .4s; }
+    .bo .fade.show { opacity:1; }
+    .pruning-demo { --leaf:#22776b; container-type:inline-size; }
+    .pruning-demo .pruning-rule { display:inline-block; margin-top:8px; padding:2px 8px; border-radius:5px; background:#eef2fa; color:#355187; font-size:12px; font-weight:600; }
+    .pruning-demo .sw { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#d9dee6 transparent; background:#fff; border:1px solid var(--line); border-radius:8px; }
+    .pruning-demo svg { display:block; width:100%; min-width:530px; height:auto; }
+    .pruning-demo .pruning-hint { display:none; margin:4px 0 0; color:var(--muted); font-size:12px; }
+    @container (width < 532px) { .pruning-demo .pruning-hint { display:block; } }
+    .pruning-demo .pruning-edge { stroke:#a6b2c2; stroke-width:1.4; }
+    .pruning-demo .pruning-node rect { fill:#f1f4fa; stroke:#b8c6df; stroke-width:1.2; transition:fill .25s, stroke .25s; }
+    .pruning-demo .pruning-node text { fill:#37445a; font-size:12px; text-anchor:middle; }
+    .pruning-demo .node-title { font-weight:650; }
+    .pruning-demo .pruning-node.leaf rect { fill:#eef7f5; stroke:#8cbeb3; }
+    .pruning-demo .pruning-node.keep rect { stroke:var(--leaf); stroke-width:2.2; }
+    .pruning-demo .pruning-node.check rect { stroke:var(--a); stroke-width:2.2; }
+    .pruning-demo .pruning-node.cut rect { fill:#fcf0ef; stroke:var(--r); stroke-width:2.2; }
+    .pruning-demo .pruning-node.ghost rect { fill:#fafbfd; stroke:#9ba6b8; }
+    .pruning-demo .ghost rect, .pruning-demo .pruning-edge.ghost { stroke-dasharray:4 3; }
+    .pruning-demo .pruning-node.ghost text { fill:#5d687d; }
+    .resampling-demo { --a:#4b69c5; --b:#b86427; container-type:inline-size; }
+    .resampling-demo .resampling-stage { display:grid; grid-template-columns:minmax(0, 3fr) minmax(144px, 1fr); gap:12px; align-items:start; }
+    .resampling-demo svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:8px; }
+    .resampling-demo .plot-frame { fill:#fff; stroke:#e0e5ee; }
+    .resampling-demo .plot-label { font-size:13px; fill:#526075; }
+    .resampling-demo .sample-major { fill:var(--a); fill-opacity:.76; transition:opacity .25s; }
+    .resampling-demo .sample-minor { fill:var(--b); stroke:#fff; stroke-width:1.1; }
+    .resampling-demo .sample-copy { fill:#f0ba86; stroke:var(--b); stroke-width:1; }
+    .resampling-demo .sample-synthetic { fill:white; stroke:var(--b); stroke-width:1.8; }
+    .resampling-demo .sample-removed { opacity:0; }
+    .resampling-demo .sample-faint { opacity:.14; }
+    .resampling-demo .sample-ring { fill:none; stroke:#35518b; stroke-width:1.7; }
+    .resampling-demo .sample-ring.risk { stroke:#a33e46; }
+    .resampling-demo .sample-hull { fill:none; stroke-width:1.5; stroke-dasharray:5 4; }
+    .resampling-demo .original-outline { stroke:#667388; }
+    .resampling-demo .major-outline { stroke:var(--a); }
+    .resampling-demo .minor-outline { stroke:var(--b); }
+    .resampling-demo .neighbor-line { stroke:#717e90; stroke-width:1.3; stroke-dasharray:4 3; }
+    .resampling-demo .selected-line { stroke:var(--b); stroke-width:1.8; }
+    .resampling-demo .sample-summary { display:grid; gap:8px; min-width:0; font-size:12px; }
+    .resampling-demo .sample-stat { min-width:0; }
+    .resampling-demo .sample-stat b { float:right; font-variant-numeric:tabular-nums; }
+    .resampling-demo .sample-track { height:6px; margin-top:4px; background:#e8ecf3; border-radius:4px; overflow:hidden; }
+    .resampling-demo .sample-bar { height:100%; border-radius:inherit; background:var(--a); transition:width .2s; }
+    .resampling-demo .sample-stat.bad .sample-bar { background:var(--b); }
+    .resampling-demo .sample-key { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:4px 12px; color:#4f5b6c; }
+    .resampling-demo .sample-key span::before { content:""; display:inline-block; width:8px; height:8px; margin-right:4px; border:1px solid transparent; border-radius:50%; background:var(--a); }
+    .resampling-demo .sample-key .bad::before { background:var(--b); }
+    .resampling-demo .sample-key .copy::before { background:#f0ba86; border-color:var(--b); }
+    .resampling-demo .sample-key .synthetic::before { background:#fff; border-color:var(--b); }
+    @container (width < 530px) {
+      .resampling-demo .resampling-stage { grid-template-columns:minmax(0, 1fr); gap:8px; }
+      .resampling-demo .sample-summary { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    }
+    @container (width < 360px) {
+      .resampling-demo .plot-label { font-size:20px; }
+    }
+    .resampling-demo .equation .equation-wide { display:none; }
+    .resampling-demo .equation .equation-narrow { display:block; }
+    @container (min-width: 21em) {
+      .resampling-demo .equation .equation-wide { display:block; }
+      .resampling-demo .equation .equation-narrow { display:none; }
+    }
     .release-stack { margin-block: 20px 4px; }
     .release-stack.is-ready .release-stage {
       position: relative;
@@ -809,13 +944,14 @@
         <a class="toc-chapter" href="#s1" aria-controls="toc-secondary" aria-expanded="false">1. 建模问题与基本概念</a>
         <a class="toc-chapter" href="#s2" aria-controls="toc-secondary" aria-expanded="false">2. 数据准备与样本设计</a>
         <a class="toc-chapter" href="#s3" aria-controls="toc-secondary" aria-expanded="false">3. 特征工程</a>
-        <a class="toc-chapter" href="#s4" aria-controls="toc-secondary" aria-expanded="false">4. 模型方法</a>
-        <a class="toc-chapter" href="#s5" aria-controls="toc-secondary" aria-expanded="false">5. 模型训练与验证</a>
-        <a class="toc-chapter" href="#s6" aria-controls="toc-secondary" aria-expanded="false">6. 模型评估与指标</a>
-        <a class="toc-chapter" href="#s7" aria-controls="toc-secondary" aria-expanded="false">7. 模型解释与诊断</a>
-        <a class="toc-chapter" href="#s8" aria-controls="toc-secondary" aria-expanded="false">8. 部署、监控与迭代</a>
-        <a class="toc-chapter" href="#s9" aria-controls="toc-secondary" aria-expanded="false">9. 易错点与经验总结</a>
-        <a class="toc-chapter" href="#s10" aria-controls="toc-secondary" aria-expanded="false">10. 待整理</a>
+        <a class="toc-chapter" href="#s4" aria-controls="toc-secondary" aria-expanded="false">4. 模型</a>
+        <a class="toc-chapter" href="#modeling-methods">5. 建模方法</a>
+        <a class="toc-chapter" href="#s5" aria-controls="toc-secondary" aria-expanded="false">6. 模型训练与验证</a>
+        <a class="toc-chapter" href="#s6" aria-controls="toc-secondary" aria-expanded="false">7. 模型评估与指标</a>
+        <a class="toc-chapter" href="#s7" aria-controls="toc-secondary" aria-expanded="false">8. 模型解释与诊断</a>
+        <a class="toc-chapter" href="#s8" aria-controls="toc-secondary" aria-expanded="false">9. 部署、监控与迭代</a>
+        <a class="toc-chapter" href="#s9" aria-controls="toc-secondary" aria-expanded="false">10. 易错点与经验总结</a>
+        <a class="toc-chapter" href="#s10" aria-controls="toc-secondary" aria-expanded="false">11. 待整理</a>
         <a class="toc-chapter" href="#changelog">更新日志</a>
       </div>
       <div id="toc-secondary" class="toc-panel" hidden>
@@ -832,11 +968,179 @@
     <main>
       <h1>建模学习笔记</h1>
       <p class="note-meta" id="note-meta" aria-label="笔记信息" title="正文按汉字及英文、数字词元统计，不含目录、代码块、公式、图内文字与参考来源；按每分钟 250 字估算，公式和代码研读另需时间。更新时间为北京时间。">
-        <span>当前 <span id="note-word-count">46,671</span> 字</span>
-        <span>预计 <span id="note-reading-minutes">187</span> 分钟读完</span>
-        <span>最近更新 <time id="note-updated-at" datetime="2026-12-04T19:04:18+08:00">2026-12-04 19:04:18</time></span>
+        <span>当前 <span id="note-word-count">50,060</span> 字</span>
+        <span>预计 <span id="note-reading-minutes">201</span> 分钟读完</span>
+        <span>最近更新 <time id="note-updated-at" datetime="2026-12-08T17:22:19+08:00">2026-12-08 17:22:19</time></span>
       </p>
-      <section id="s1"><h2>1. 建模问题与基本概念</h2><h3>1.1 建模目标</h3><p class="placeholder">待补充：业务问题、预测目标、观察时点和预测窗口。</p><h3>1.2 常见任务类型</h3><p class="placeholder">待补充：分类、回归、排序、聚类、时间序列等。</p></section>
+      <section id="s1"><h2>1. 建模问题与基本概念</h2><h3>1.1 建模目标</h3><p class="placeholder">待补充：业务问题、预测目标、观察时点和预测窗口。</p><h3>1.2 常见任务类型</h3><p class="placeholder">待补充：分类、回归、排序、聚类、时间序列等。</p>
+        <h3 id="s4-topic-4">1.3 损失函数、梯度与残差</h3>
+        <p>损失函数衡量预测偏离目标的代价，梯度描述预测值变化时损失怎样变动，残差描述真实值与预测值的差。回归和分类可以选用不同损失，再用相应的导数分析模型如何更新。</p>
+        <h4 id="s4-topic-4-detail-2">梯度方向</h4>
+        <p>梯度 \(g\) 是损失对当前预测值的导数。梯度非零时，沿梯度方向挪一小步会增大损失，沿负梯度方向挪一小步会减小损失。下面用平方损失说明这两个方向。</p>
+        <div class="gd" id="gddemo" role="group" aria-label="梯度方向动画">
+          <div class="tabs" role="group" aria-label="选择损失函数"></div>
+          <p class="gd-title">平方损失</p>
+          <div class="desc"></div>
+          <svg viewBox="0 0 680 300" role="img" aria-label="损失曲线与预测点，可拖动改变预测值">
+            <defs>
+              <clipPath id="gd-plot"><rect class="plot-clip" x="40" y="24" width="600" height="226"/></clipPath>
+              <marker id="gdP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e8913a"/></marker>
+              <marker id="gdM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6cff"/></marker>
+            </defs>
+            <line class="axis" x1="40" y1="256" x2="660" y2="256"/>
+            <text class="lab xlab" x="660" y="248" text-anchor="end">预测值 ŷ</text>
+            <text class="lab" x="40" y="18">损失 L</text>
+            <g class="trails"></g>
+            <path class="curve"/>
+            <line class="tan" clip-path="url(#gd-plot)"/>
+            <line class="guide"/>
+            <circle class="ymark" r="3.5" fill="currentColor" opacity=".5"/>
+            <text class="lab ylab" text-anchor="middle">真实值 y</text>
+            <circle class="gp" r="5" fill="none" stroke="#e8913a" stroke-width="1.5"/>
+            <circle class="gm" r="5" fill="none" stroke="#5b6cff" stroke-width="1.5"/>
+            <line class="ap" stroke="#e8913a" stroke-width="2" marker-end="url(#gdP)"/>
+            <line class="am" stroke="#5b6cff" stroke-width="2" marker-end="url(#gdM)"/>
+            <text class="tp" font-size="12" text-anchor="middle" fill="#e8913a">+g</text>
+            <text class="tm" font-size="12" text-anchor="middle" fill="#5b6cff">−g</text>
+            <circle class="pt" r="6" fill="#5b6cff"/>
+          </svg>
+          <div class="note"></div>
+          <div class="cmp">
+            <div class="box p"><b>沿 +g 方向</b><span></span></div>
+            <div class="box m"><b>沿 −g 方向</b><span></span></div>
+          </div>
+          <div class="ctl">
+            <button type="button" data-k="down">沿 −g 走一步</button>
+            <button type="button" data-k="up">沿 +g 走一步</button>
+            <button type="button" data-k="auto" aria-pressed="false">▶ 连续下降</button>
+            <button type="button" data-k="reset">重置</button>
+            <label class="eta">步长 η <input type="range" min="0.05" max="1.5" step="0.05"> <span class="ev"></span></label>
+          </div>
+          <p class="gd-step-note">下式中的 \(z\) 表示横轴上的预测值或原始分数。一阶近似适用于当前点可导且步长足够小的情形。</p>
+          <div class="equation" data-equation-layout="gradient-demo">
+            <div data-gd-formula="sq">\[
+              \begin{aligned}
+              L&amp;=(\hat y-y)^2\\
+              g&amp;=2(\hat y-y)
+              \end{aligned}
+            \]</div>
+            <div data-gd-formula="abs" hidden>\[
+              \begin{aligned}
+              L&amp;=\lvert\hat y-y\rvert\\
+              g&amp;=\operatorname{sign}(\hat y-y)\quad(\hat y\ne y)
+              \end{aligned}
+            \]</div>
+            <div data-gd-formula="hub" hidden>\[
+              \begin{aligned}
+              e&amp;=\hat y-y\\
+              L&amp;=\begin{cases}
+                      \frac12 e^2, &amp; |e|\le 1\\
+                      |e|-\frac12, &amp; |e|>1
+                    \end{cases}\\
+              g&amp;=\operatorname{clip}(e,-1,1)
+              \end{aligned}
+            \]</div>
+            <div data-gd-formula="log" hidden>\[
+              \begin{aligned}
+              L&amp;=\log(1+e^{-F})\quad(y=1)\\
+              g&amp;=\sigma(F)-1
+              \end{aligned}
+            \]</div>
+            <div data-gd-formula="nc" hidden>\[
+              \begin{aligned}
+              L&amp;=0.2\,\hat y^2+\sin(2\hat y)\\
+              g&amp;=0.4\,\hat y+2\cos(2\hat y)
+              \end{aligned}
+            \]</div>
+            <span class="equation-wide">\[
+              L(z-\eta g)\approx L(z)-\eta g^2\le L(z)
+            \]</span>
+            <span class="equation-narrow">\[
+              \begin{aligned}
+              L(z-\eta g)&amp;\approx L(z)-\eta g^2\\
+              &amp;\le L(z)
+              \end{aligned}
+            \]</span>
+          </div>
+        </div>
+        <div class="callout">拖动曲线上的预测点，或调整步长再沿负梯度走一步，对照实际损失。平方损失在预测值高于真实值时向左下降，低于真实值时向右下降。步长过大时，沿这个方向更新也可能让损失升高。</div>
+        <h4 id="loss-function-properties">常见损失</h4>
+
+        <h5 id="loss-squared">平方损失（MSE）</h5>
+        <p>设 \(y\) 为真实值，\(\hat y\) 为预测值，\(e=\hat y-y\) 为预测误差。\(g,h\) 分别是损失对预测值 \(\hat y\) 的一阶和二阶导数。</p>
+        <div class="equation">\[
+          \begin{aligned}
+          L(y,\hat y)&amp;=\frac12 e^2\\[6pt]
+          g=\frac{\partial L}{\partial\hat y}&amp;=e,\qquad h=1
+          \end{aligned}
+        \]</div>
+        <p>曲线是光滑的严格凸抛物线。误差翻倍时，损失变为四倍，梯度幅度变为两倍，所以大误差更能拉动预测。这里的 \(1/2\) 让导数简化为 \(e\)。通常报告的 MSE 是 \(e_i^2\) 的均值。若单样本损失写成 \(e^2\)，则 \(g=2e,\ h=2\)。</p>
+        <ul>
+          <li><strong>拟合目标。</strong>在一组样本上只输出一个常数时，最小化平方损失得到标签的均值。标签为 0、1、2、3、24 时，最优常数是 6，最大的标签会把均值拉高。推广到给定特征的预测，对应条件均值。</li>
+          <li><strong>步长与曲率。</strong>对 \(L=\tfrac12e^2\) 做一步梯度下降，误差乘以 \(1-\eta\)。当 \(0&lt;\eta&lt;2\) 时，非零误差绝对值会缩小。当 \(\eta&gt;2\) 时，误差绝对值会放大。平方损失的二阶展开是精确的。在无权重且 \(h=1\) 的设定下，节点的 <a href="#xgboost-node-cover">Hessian 和</a>等于样本数。</li>
+        </ul>
+
+        <h5 id="loss-absolute">绝对损失（MAE）</h5>
+        <p>设 \(y\) 为真实值，\(\hat y\) 为预测值，\(e=\hat y-y\) 为预测误差。\(g,h\) 分别是损失对预测值 \(\hat y\) 的一阶和二阶导数。MAE 是各样本绝对误差 \(|e|\) 的平均值。</p>
+        <div class="equation">\[
+          \begin{aligned}
+          L(y,\hat y)&amp;=|e|\\[6pt]
+          g&amp;=\operatorname{sign}(e),\quad e\ne0\\[6pt]
+          h&amp;=0,\quad e\ne0
+          \end{aligned}
+        \]</div>
+        <p>曲线是 V 形的凸函数。两侧是直线，误差再大，一阶导数的绝对值也只有 1。尖点 \(e=0\) 的普通导数不存在，次梯度可在 \([-1,1]\) 内取值。</p>
+        <ul>
+          <li><strong>拟合目标。</strong>例如标签为 0、1、2、3、24 时，最小化绝对损失的常数是中位数 2。中位数取决于排序，因此把最右侧的 24 改得更大，最优常数仍是 2。给定特征时对应条件中位数。若拟合样本存在并列的最优常数，可以有一段中位数区间。</li>
+          <li><strong>优化影响。</strong>离尖点很近时，固定步长可能让预测在尖点两侧反复跳动。由于线性区间的曲率为 0，直接以 \(h\) 作分母的牛顿步在这里不可用。</li>
+        </ul>
+        <p class="sources">平方损失对应均值、绝对损失对应中位数的论证见 <a href="https://arxiv.org/abs/0912.0902" target="_blank" rel="noopener">Gneiting 的点预测研究</a>。</p>
+
+        <h5 id="loss-binary-log">二分类对数损失（Logloss）</h5>
+        <p>设 \(y\in\{0,1\}\) 为真实标签，\(F\) 为模型原始分数，\(p=\sigma(F)\) 为经 sigmoid 转换得到的正类概率。</p>
+        <h6 id="loss-logloss-derivation">从概率到损失</h6>
+        <p><strong>1. 取模型分给真实标签的概率。</strong>如果真实标签是 1，就取 \(p\)。如果真实标签是 0，就取 \(1-p\)。借助 \(y\) 和 \(1-y\) 交替取 1，两种情况可写成同一个式子：</p>
+        <div class="equation">\[ q(y,p)=p^{y}(1-p)^{1-y} \]</div>
+        <p><strong>2. 从最大似然变成最小损失。</strong>设 \(q_i=q(y_i,p_i)\)。如果给定各自特征后标签相互独立，模型对整组已观察标签给出的似然 \(\mathcal L\) 是各条概率的乘积。训练希望让它尽量大。取对数保留大小顺序并把乘积化为求和，再加负号，就可以用最小化来写：</p>
+        <div class="equation">\[
+          \begin{aligned}
+          \mathcal L&amp;=\prod_{i=1}^{n}q_i\\[6pt]
+          -\log\mathcal L&amp;=\sum_{i=1}^{n}(-\log q_i)
+          \end{aligned}
+        \]</div>
+        <p><strong>3. 展开单条样本的负对数。</strong>用 \(\log(a^b)=b\log a\) 把两个指数移到前面，就得到 Logloss 的定义式。数据集上的无权重 Logloss 是单条损失的平均值。</p>
+        <div class="equation" data-equation-layout="loss-logloss">
+          <span class="equation-wide">\[
+            L(y,p)=-y\log p-(1-y)\log(1-p)
+          \]</span>
+          <span class="equation-narrow">\[
+            \begin{aligned}
+            L(y,p)&amp;=-y\log p\\
+                  &amp;\quad-(1-y)\log(1-p)
+            \end{aligned}
+          \]</span>
+        </div>
+        <p>例如模型给出 \(p=0.9\)。真实标签为 1 时，损失是 \(-\log 0.9\approx0.11\)。真实标签为 0 时，模型只给真实类别 0.1 的概率，损失是 \(-\log 0.1\approx2.30\)。这里的 \(\log\) 是自然对数。</p>
+        <h6>导数与性质</h6>
+        <p>\(g_F,h_F\) 分别是损失对原始分数 \(F\) 的一阶和二阶导数。</p>
+        <div class="equation">\[
+          \begin{aligned}
+          p&amp;=\frac{1}{1+e^{-F}}\\[6pt]
+          g_F&amp;=p-y\\[6pt]
+          h_F&amp;=p(1-p)
+          \end{aligned}
+        \]</div>
+        <p>对有限的原始分数 \(F\)，损失光滑且严格凸。当 \(y=1\) 时，单样本损失可写为 \(L(F,1)=\log(1+e^{-F})\)，随 \(F\) 增大趋近 0。若 \(y=0\) 而 \(p=0.99\)，损失约为 4.61，所以高置信度的错预测会被重罚。</p>
+        <ul>
+          <li><strong>拟合目标。</strong>给定特征后，无权重的期望 logloss 在预测为真实条件概率 \(P(y=1\mid x)\) 时最小。两组分数的排序相同，AUC 可以相同，概率大小不同仍会让 logloss 不同。</li>
+          <li><strong>一阶和二阶看的是不同信息。</strong>上面的 \(g_F,h_F\) 都对原始分数求导。\(p=0.5\) 时 \(h_F=0.25\)，靠近两端时 Hessian 会变小，但非常自信地预测错时，\(|g_F|\) 仍可接近 1。这也是理解 <a href="#xgboost-node-cover">XGBoost 的 cover</a>时要区分的两个量。</li>
+        </ul>
+        <p class="sources">损失的概率形式见 <a href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">scikit-learn 的 logloss 说明</a>，树模型中的原始分数导数见 <a href="#xgboost-objective">XGBoost 目标与优化</a>。</p>
+
+        <h4 id="s4-topic-4-detail-1">负梯度与残差</h4>
+        <p>回归残差是 \(r=y-\hat y\)。负梯度由损失与求导变量共同决定。在带 \(1/2\) 的平方损失下，\(-g=r\)，因此可以把这一情况下的梯度提升理解为拟合残差。</p>
+        <p>不同损失算出的负梯度会影响下一轮树学习什么，可继续看 <a href="#gbdt-additive-detail-3">GBDT 的负梯度拟合</a>。</p>
+      </section>
       <section id="s2"><h2>2. 数据准备与样本设计</h2><h3>2.1 样本定义与标签</h3><p class="placeholder">待补充：样本粒度、正负样本、标签定义及标签成熟期。</p><h3>2.2 数据切分与时间边界</h3><p class="placeholder">待补充：训练集、验证集、测试集，以及时间切分和穿越风险。</p>
         <h3 id="missing-sentinels">2.3 缺失与哨兵值</h3>
         <p>缺失值识别、特殊编码核实和处理规则固化，是每次建模都应检查的数据准备工作。先确认字段的业务含义，再决定保留缺失、增加状态特征或填补；具体采用哪种表示，取决于后续模型的输入要求与验证结果。</p>
@@ -1046,314 +1350,59 @@ lgb_model = lgb.LGBMClassifier(use_missing=True, zero_as_missing=False)
         <div class="callout"><strong>面试表达：</strong>GBDT 通过阈值分裂使用特征，对共线性的预测容忍度通常较高；在风控中仍需治理冗余，重点是解释与重训稳定性、同源漂移风险和采集维护成本。高相关先分组、再择优和验证，不承诺训练 AUC 不变，也不把结构变化直接等同于 PSI 变大。</div>
 </section>
       <section id="s4">
-        <h2>4. 模型方法</h2>
-        <h3>4.1 线性模型与逻辑回归</h3><p class="placeholder">待补充。</p>
-        <h3>4.2 决策树与集成模型</h3>
-        <p>集成模型把多个模型的预测组合成一个结果。决策树可以作为集成的基模型，Stacking 也可以混合树模型和线性模型。</p>
+        <h2>4. 模型</h2>
+        <h3 id="s4-topic-1">4.1 线性模型与逻辑回归</h3><p class="placeholder">待补充。</p>
+        <h3 id="s4-topic-2">4.2 决策树</h3>
+        <h4 id="decision-tree-basics">分裂与预测</h4>
+        <p>决策树在每个内部节点用一条特征规则划分样本。训练时，分类树通常按不纯度下降挑选切分，回归树可以用平方误差的下降量。预测时，样本从根节点一路走到对应的叶子。分类树可用叶子里的类别比例估计概率，采用平方损失的回归树用叶子里的目标均值作为预测。</p>
 
-        <h4 id="stacking">Stacking</h4>
-        <h5>两层结构</h5>
-        <p>Stacking（堆叠集成）用多份基模型预测作为输入，再学习如何组合它们。以风控二分类为例，第一层可以由逻辑回归、随机森林、XGBoost 或 LightGBM 输出坏样本概率，第二层用一个逻辑回归（元模型）把这些概率组合成最终预测。回归任务遵循同样的流程，把基模型的预测值交给回归元模型。</p>
-
-        <h5>折外训练与推理</h5>
-        <ol>
-          <li><strong>同一套分折生成预测。</strong>对每个基模型逐折训练，只预测当前留出折，再将预测放回原样本位置。例如第 3 折的样本，只接收用第 1、2 折训练的模型预测。</li>
-          <li><strong>拼成二层训练表。</strong>每个样本一行，每个基模型的折外预测一列。用这些预测作为特征、原始任务的标签作为目标，拟合元模型。二分类使用正类概率即可，因为两列类别概率之和恒为 1。</li>
-          <li><strong>重训第一层并推理。</strong>在完整开发集上分别重训基模型。对新样本先生成各基模型的预测，保持二层特征的顺序和尺度一致，再送入已拟合的元模型。</li>
-        </ol>
-        <div class="sk" id="skdemo" role="group" aria-label="Stacking 五步动画">
-          <div class="dots" role="group" aria-label="跳转到动画步骤"></div>
-          <p class="sk-title">1. 两层结构</p>
+        <h4 id="tree-pruning">剪枝概览</h4>
+        <p>决策树不断分裂会把训练样本划到越来越小的区域，细碎的分支容易学到偶然波动。<strong>预剪枝</strong>在生长时过滤分裂，<strong>后剪枝</strong>先拟合一棵较大的树，再把部分子树合并为叶子。下面两段动画沿用同一棵示例树，根节点深度为 0，\(n_L,n_R\) 是某次候选切分的左右子节点样本数，\(\Delta_t\) 是当前节点 \(t\) 一次分裂的收益。图中的增益是便于对照的假设值。</p>
+        <h4 id="pre-pruning">预剪枝</h4>
+        <p>每到一个节点，先检查深度和样本量，再判断有无增益达标的可行切分。找不到合适切分时，该节点成为叶子。以 scikit-learn 的决策树为例，常见约束有：</p>
+        <ul>
+          <li><code>max_depth</code> 限制一条路径可以连续分裂多少次。</li>
+          <li><code>min_samples_split</code> 规定父节点开始尝试分裂前需要多少样本，<code>min_samples_leaf</code> 规定分裂后左右两边各自至少需要多少样本。</li>
+          <li><code>min_impurity_decrease</code> 规定接受切分所需的最小加权不纯度下降。</li>
+        </ul>
+        <p>预剪枝可以省下后续分裂的搜索开销。门槛过严时，某个分裂虽然自身收益小，却可能是更强的后续分裂的入口。动画最后一步展示了这类情况。</p>
+        <div class="credit-demo pruning-demo" id="ppdemo" role="group" aria-label="预剪枝五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
           <div class="desc"></div>
-          <div class="sw">
-            <div class="dg" aria-hidden="true"><svg></svg></div>
-            <table aria-label="各样本的折外预测与原始标签"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+          <div class="pruning-rule"></div>
+          <div class="sw" role="region" aria-label="预剪枝树图" tabindex="0">
+            <svg viewBox="0 0 680 262" role="img" aria-label="单棵树在深度、样本量与增益约束下的生长过程"></svg>
           </div>
+          <p class="pruning-hint">可横向滑动查看完整树图。</p>
           <div class="note"></div>
-          <div class="equation" data-equation-layout="stacking-demo">
-            <div data-sk-formula="layers">\[
-              \hat p=\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p^{(k)}\right)
-            \]</div>
-            <div data-sk-formula="folds" hidden>\[
-              D=F_1\cup F_2\cup F_3
-            \]</div>
-            <div data-sk-formula="oof" hidden>\[
-              p_i^{(k)}=\hat f_k^{(-j)}(x_i),\qquad i\in F_j
-            \]</div>
-            <div data-sk-formula="meta" hidden>
-              <span class="equation-wide">\[
-                \min_{w_0,\boldsymbol w}\sum_{i=1}^{9}
-                \ell\left(y_i,\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p_i^{(k)}\right)\right)
-              \]</span>
-              <span class="equation-narrow">\[
-                \begin{aligned}
-                \hat p_i&amp;=\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p_i^{(k)}\right)\\
-                &amp;\min_{w_0,\boldsymbol w}\sum_{i=1}^{9}\ell(y_i,\hat p_i)
-                \end{aligned}
-              \]</span>
-            </div>
-            <div data-sk-formula="refit" hidden>
-              <span class="equation-wide">\[
-                \hat f_k=\operatorname{fit}_k(D),\qquad k=1,\dots,4
-              \]</span>
-              <span class="equation-narrow">\[
-                \begin{gathered}
-                \hat f_k=\operatorname{fit}_k(D)\\
-                k=1,\dots,4
-                \end{gathered}
-              \]</span>
-            </div>
-            <div data-sk-formula="prediction" hidden>
-              <span class="equation-wide">\[
-                \hat p_{\mathrm{new}}=\sigma\left(-3.2+1.0\times0.62+1.2\times0.55
-                +2.0\times0.71+2.2\times0.68\right)\approx0.73
-              \]</span>
-              <span class="equation-narrow">\[
-                \begin{aligned}
-                z_{\mathrm{new}}&amp;=-3.2+1.0\times0.62\\
-                  &amp;\quad+1.2\times0.55+2.0\times0.71\\
-                  &amp;\quad+2.2\times0.68\\
-                \hat p_{\mathrm{new}}&amp;=\sigma(z_{\mathrm{new}})\approx 0.73
-                \end{aligned}
-              \]</span>
-              <span class="equation-compact">\[
-                \begin{aligned}
-                z_{\mathrm{new}}&amp;=-3.2+1.0\times0.62\\
-                  &amp;\quad+1.2\times0.55\\
-                  &amp;\quad+2.0\times0.71\\
-                  &amp;\quad+2.2\times0.68\\
-                \hat p_{\mathrm{new}}&amp;=\sigma(z_{\mathrm{new}})\approx 0.73
-                \end{aligned}
-              \]</span>
-            </div>
-          </div>
+          <div class="equation"></div>
           <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
         </div>
-        <div class="callout"><strong>为什么用 OOF？</strong> 基模型在训练样本上可能显得特别准，尤其是容量大的模型。元模型如果学习的是这些训练内预测，可能过度信任某个模型。用<a href="#cv-scores-oof">折外预测（OOF）</a>构造二层特征，可以让元模型看到更接近未见样本的预测表现。</div>
-        <p>生成某一折的预测时，填补、编码、特征筛选、调参和早停等拟合步骤也要避开该折。若基模型需要早停，可在当前训练部分内部再留出验证数据。评估整个集成时，用独立 Test 或 OOT，或者在每个外层训练折里重新生成 OOF 并拟合元模型。二层训练表上的 AUC 属于元模型的训练内表现。</p>
-
-        <h5>时间外验证</h5>
-        <p>风控时序数据可把开发集按时间排成多个窗口，用较早窗口的已成熟标签训练第一层，给下一窗口生成折外分数，再只用有折外分数且标签已成熟的行训练元模型。最早窗口可以提供训练样本，通常没有折外分数。分折时同时核对观察期、标签成熟期和同客户多笔记录的边界。最终 OOT 留作评估，不参与二层训练、早停或选型。</p>
-        <p><code>StackingClassifier</code> 内部用 <code>cross_val_predict</code> 生成元模型的训练输入，要求每条样本恰好进入一个验证折。常规 <code>TimeSeriesSplit</code> 会留下未验证的起始窗口，时序场景需要手工汇总滚动折外预测。</p>
-
-        <h5>集成方式对比</h5>
-        <div class="table-wrap"><table>
-          <thead><tr><th>方法</th><th>组合方式</th></tr></thead>
-          <tbody>
-            <tr><td>Bagging（装袋）</td><td>分别在有放回抽样的数据上训练多个基模型，再平均或投票，例如随机森林。</td></tr>
-            <tr><td>Boosting（提升）</td><td>逐轮添加新模型，修正当前集成的预测，详见 <a href="#gbdt-additive">GBDT</a>。</td></tr>
-            <tr><td>软投票</td><td>直接等权或按预设权重平均各模型的概率。</td></tr>
-            <tr><td>Blending</td><td>用一份独立的留出集生成基模型预测并拟合元模型，流程简单，可供二层学习的样本较少。</td></tr>
-            <tr><td>Stacking</td><td>用多个验证折的折外预测拟合元模型，可覆盖更多开发样本，需要重复训练基模型。</td></tr>
-          </tbody>
-        </table></div>
-        <p>当基模型在不同客群或时间窗犯的错误具有互补性，Stacking 更有机会带来增益。若模型分数高度相关，提升可能有限，二层还可能放大某些月份的偶然关系。可用相同客群和切分比较最强单模型、等权融合和 Stacking，检查 Test 与 OOT 的 AUC、KS、月度波动及推理开销。用分数作概率时，一并比较校准表现。</p>
-
-        <h5>代码示例</h5>
-        <p>以下是独立样本的二分类示例。假设 <code>X_dev</code> 与 <code>X_eval</code> 都是数值特征，<code>X_eval</code> 是未参与训练和选型的评估集。<code>stack_method</code> 指定二层用各基模型的概率，<code>passthrough=False</code> 表示二层只接收这些概率。滚动时间分折按上面的时序流程实现。</p>
-        <pre><code class="language-python">from sklearn.ensemble import RandomForestClassifier, StackingClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import StratifiedKFold
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-
-base_models = [
-    ("logistic", make_pipeline(SimpleImputer(), StandardScaler(), LogisticRegression())),
-    ("forest", make_pipeline(SimpleImputer(), RandomForestClassifier(random_state=42))),
-]
-folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-stack = StackingClassifier(
-    estimators=base_models,
-    final_estimator=LogisticRegression(),
-    cv=folds,
-    stack_method="predict_proba",
-    passthrough=False,
-)
-stack.fit(X_dev, y_dev)
-eval_probability = stack.predict_proba(X_eval)[:, 1]
-print(roc_auc_score(y_eval, eval_probability))</code></pre>
-        <p class="sources">算法来源及实现细节见 <a href="https://doi.org/10.1016/S0893-6080(05)80023-1" target="_blank" rel="noopener">Wolpert 的 Stacked Generalization</a>、<a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html" target="_blank" rel="noopener">StackingClassifier</a> 和 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html" target="_blank" rel="noopener">cross_val_predict</a>。</p>
-
-        <h3>4.3 其他方法</h3><p class="placeholder">待补充。</p>
-        <h3>4.4 损失函数、梯度与残差</h3>
-        <h4 id="s4-topic-4-detail-2">梯度方向</h4>
-        <p>梯度 \(g\) 是损失对当前预测值的导数。梯度非零时，沿梯度方向挪一小步会增大损失，沿负梯度方向挪一小步会减小损失。下面用平方损失说明这两个方向。</p>
-        <div class="gd" id="gddemo" role="group" aria-label="梯度方向动画">
-          <div class="tabs" role="group" aria-label="选择损失函数"></div>
-          <p class="gd-title">平方损失</p>
+        <h4 id="post-pruning">后剪枝</h4>
+        <p>先长出一棵较大的树，再评估保留哪些分支。剪掉一个子树时，其根节点成为叶子，用到达该节点的训练样本确定叶子输出。动画演示一种简化规则，从树的末端开始，只有两个孩子均为叶子时才比较该分裂的增益与门槛 \(\gamma\)。同取 \(\gamma=1\)，动画中的预剪枝保留 4 个叶子，后剪枝保留 7 个，保住了左分支中「先小后大」的收益。</p>
+        <div class="credit-demo pruning-demo" id="podemo" role="group" aria-label="后剪枝五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
           <div class="desc"></div>
-          <svg viewBox="0 0 680 300" role="img" aria-label="损失曲线与预测点，可拖动改变预测值">
-            <defs>
-              <clipPath id="gd-plot"><rect class="plot-clip" x="40" y="24" width="600" height="226"/></clipPath>
-              <marker id="gdP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e8913a"/></marker>
-              <marker id="gdM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6cff"/></marker>
-            </defs>
-            <line class="axis" x1="40" y1="256" x2="660" y2="256"/>
-            <text class="lab xlab" x="660" y="248" text-anchor="end">预测值 ŷ</text>
-            <text class="lab" x="40" y="18">损失 L</text>
-            <g class="trails"></g>
-            <path class="curve"/>
-            <line class="tan" clip-path="url(#gd-plot)"/>
-            <line class="guide"/>
-            <circle class="ymark" r="3.5" fill="currentColor" opacity=".5"/>
-            <text class="lab ylab" text-anchor="middle">真实值 y</text>
-            <circle class="gp" r="5" fill="none" stroke="#e8913a" stroke-width="1.5"/>
-            <circle class="gm" r="5" fill="none" stroke="#5b6cff" stroke-width="1.5"/>
-            <line class="ap" stroke="#e8913a" stroke-width="2" marker-end="url(#gdP)"/>
-            <line class="am" stroke="#5b6cff" stroke-width="2" marker-end="url(#gdM)"/>
-            <text class="tp" font-size="12" text-anchor="middle" fill="#e8913a">+g</text>
-            <text class="tm" font-size="12" text-anchor="middle" fill="#5b6cff">−g</text>
-            <circle class="pt" r="6" fill="#5b6cff"/>
-          </svg>
+          <div class="pruning-rule"></div>
+          <div class="sw" role="region" aria-label="后剪枝树图" tabindex="0">
+            <svg viewBox="0 0 680 262" role="img" aria-label="从叶子开始逐步合并分支的过程"></svg>
+          </div>
+          <p class="pruning-hint">可横向滑动查看完整树图。</p>
           <div class="note"></div>
-          <div class="cmp">
-            <div class="box p"><b>沿 +g 方向</b><span></span></div>
-            <div class="box m"><b>沿 −g 方向</b><span></span></div>
-          </div>
-          <div class="ctl">
-            <button type="button" data-k="down">沿 −g 走一步</button>
-            <button type="button" data-k="up">沿 +g 走一步</button>
-            <button type="button" data-k="auto" aria-pressed="false">▶ 连续下降</button>
-            <button type="button" data-k="reset">重置</button>
-            <label class="eta">步长 η <input type="range" min="0.05" max="1.5" step="0.05"> <span class="ev"></span></label>
-          </div>
-          <p class="gd-step-note">下式中的 \(z\) 表示横轴上的预测值或原始分数。一阶近似适用于当前点可导且步长足够小的情形。</p>
-          <div class="equation" data-equation-layout="gradient-demo">
-            <div data-gd-formula="sq">\[
-              \begin{aligned}
-              L&amp;=(\hat y-y)^2\\
-              g&amp;=2(\hat y-y)
-              \end{aligned}
-            \]</div>
-            <div data-gd-formula="abs" hidden>\[
-              \begin{aligned}
-              L&amp;=\lvert\hat y-y\rvert\\
-              g&amp;=\operatorname{sign}(\hat y-y)\quad(\hat y\ne y)
-              \end{aligned}
-            \]</div>
-            <div data-gd-formula="hub" hidden>\[
-              \begin{aligned}
-              e&amp;=\hat y-y\\
-              L&amp;=\begin{cases}
-                      \frac12 e^2, &amp; |e|\le 1\\
-                      |e|-\frac12, &amp; |e|>1
-                    \end{cases}\\
-              g&amp;=\operatorname{clip}(e,-1,1)
-              \end{aligned}
-            \]</div>
-            <div data-gd-formula="log" hidden>\[
-              \begin{aligned}
-              L&amp;=\log(1+e^{-F})\quad(y=1)\\
-              g&amp;=\sigma(F)-1
-              \end{aligned}
-            \]</div>
-            <div data-gd-formula="nc" hidden>\[
-              \begin{aligned}
-              L&amp;=0.2\,\hat y^2+\sin(2\hat y)\\
-              g&amp;=0.4\,\hat y+2\cos(2\hat y)
-              \end{aligned}
-            \]</div>
-            <span class="equation-wide">\[
-              L(z-\eta g)\approx L(z)-\eta g^2\le L(z)
-            \]</span>
-            <span class="equation-narrow">\[
-              \begin{aligned}
-              L(z-\eta g)&amp;\approx L(z)-\eta g^2\\
-              &amp;\le L(z)
-              \end{aligned}
-            \]</span>
-          </div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
         </div>
-        <div class="callout">拖动曲线上的预测点，或调整步长再沿负梯度走一步，对照实际损失。平方损失在预测值高于真实值时向左下降，低于真实值时向右下降。步长过大时，沿这个方向更新也可能让损失升高。</div>
-        <h4 id="loss-function-properties">常见损失</h4>
+        <h5>代价复杂度剪枝</h5>
+        <p>常用的 CART 后剪枝用整个子树的训练不纯度与叶子数衡量保留成本。设 \(\mathcal L(T)\) 为树 \(T\) 的叶子集合，\(R(T)\) 在 scikit-learn 中是各叶子按训练样本权重汇总的不纯度，\(\alpha\) 是每个叶子的复杂度惩罚。</p>
+        <div class="equation">\[R_\alpha(T)=R(T)+\alpha|\mathcal L(T)|\]</div>
+        <p>将以 \(t\) 为根的子树 \(T_t\) 合并为一个叶子，训练不纯度增加 \(R(t)-R(T_t)\)，同时省下 \(|\mathcal L(T_t)|-1\) 个叶子。两者之比是每省去一个叶子要付出的代价，也就是该子树的有效 \(\alpha\)。</p>
+        <div class="equation">\[\alpha_{\mathrm{eff}}(t)=\frac{R(t)-R(T_t)}{|\mathcal L(T_t)|-1}\]</div>
+        <p>算法先剪有效 \(\alpha\) 最小的分支，每次剪完再更新，得到由大到小的候选树。动画里的 \(\gamma\) 只检查末端的一次切分，<code>ccp_alpha</code> 用于权衡整个子树。实际可以用训练集的 <code>cost_complexity_pruning_path()</code> 获取候选强度，再按固定验证划分或交叉验证比较不同剪枝强度的泛化表现。</p>
+        <p class="sources">参考 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html" target="_blank" rel="noopener">scikit-learn 决策树参数</a>、<a href="https://scikit-learn.org/stable/modules/tree.html#minimal-cost-complexity-pruning" target="_blank" rel="noopener">代价复杂度剪枝原理</a>和 <a href="https://scikit-learn.org/stable/auto_examples/tree/plot_cost_complexity_pruning.html" target="_blank" rel="noopener">剪枝强度验证示例</a>。</p>
 
-        <h5 id="loss-squared">平方损失（MSE）</h5>
-        <p>设 \(y\) 为真实值，\(\hat y\) 为预测值，\(e=\hat y-y\) 为预测误差。\(g,h\) 分别是损失对预测值 \(\hat y\) 的一阶和二阶导数。</p>
-        <div class="equation">\[
-          \begin{aligned}
-          L(y,\hat y)&amp;=\frac12 e^2\\[6pt]
-          g=\frac{\partial L}{\partial\hat y}&amp;=e,\qquad h=1
-          \end{aligned}
-        \]</div>
-        <p>曲线是光滑的严格凸抛物线。误差翻倍时，损失变为四倍，梯度幅度变为两倍，所以大误差更能拉动预测。这里的 \(1/2\) 让导数简化为 \(e\)。通常报告的 MSE 是 \(e_i^2\) 的均值。若单样本损失写成 \(e^2\)，则 \(g=2e,\ h=2\)。</p>
-        <ul>
-          <li><strong>拟合目标。</strong>在一组样本上只输出一个常数时，最小化平方损失得到标签的均值。标签为 0、1、2、3、24 时，最优常数是 6，最大的标签会把均值拉高。推广到给定特征的预测，对应条件均值。</li>
-          <li><strong>步长与曲率。</strong>对 \(L=\tfrac12e^2\) 做一步梯度下降，误差乘以 \(1-\eta\)。当 \(0&lt;\eta&lt;2\) 时，非零误差绝对值会缩小。当 \(\eta&gt;2\) 时，误差绝对值会放大。平方损失的二阶展开是精确的。在无权重且 \(h=1\) 的设定下，节点的 <a href="#xgboost-node-cover">Hessian 和</a>等于样本数。</li>
-        </ul>
-
-        <h5 id="loss-absolute">绝对损失（MAE）</h5>
-        <p>设 \(y\) 为真实值，\(\hat y\) 为预测值，\(e=\hat y-y\) 为预测误差。\(g,h\) 分别是损失对预测值 \(\hat y\) 的一阶和二阶导数。MAE 是各样本绝对误差 \(|e|\) 的平均值。</p>
-        <div class="equation">\[
-          \begin{aligned}
-          L(y,\hat y)&amp;=|e|\\[6pt]
-          g&amp;=\operatorname{sign}(e),\quad e\ne0\\[6pt]
-          h&amp;=0,\quad e\ne0
-          \end{aligned}
-        \]</div>
-        <p>曲线是 V 形的凸函数。两侧是直线，误差再大，一阶导数的绝对值也只有 1。尖点 \(e=0\) 的普通导数不存在，次梯度可在 \([-1,1]\) 内取值。</p>
-        <ul>
-          <li><strong>拟合目标。</strong>例如标签为 0、1、2、3、24 时，最小化绝对损失的常数是中位数 2。中位数取决于排序，因此把最右侧的 24 改得更大，最优常数仍是 2。给定特征时对应条件中位数。若拟合样本存在并列的最优常数，可以有一段中位数区间。</li>
-          <li><strong>优化影响。</strong>离尖点很近时，固定步长可能让预测在尖点两侧反复跳动。由于线性区间的曲率为 0，直接以 \(h\) 作分母的牛顿步在这里不可用。</li>
-        </ul>
-        <p class="sources">平方损失对应均值、绝对损失对应中位数的论证见 <a href="https://arxiv.org/abs/0912.0902" target="_blank" rel="noopener">Gneiting 的点预测研究</a>。</p>
-
-        <h5 id="loss-binary-log">二分类对数损失（Logloss）</h5>
-        <p>设 \(y\in\{0,1\}\) 为真实标签，\(F\) 为模型原始分数，\(p=\sigma(F)\) 为经 sigmoid 转换得到的正类概率。</p>
-        <h6 id="loss-logloss-derivation">从概率到损失</h6>
-        <p><strong>1. 取模型分给真实标签的概率。</strong>如果真实标签是 1，就取 \(p\)。如果真实标签是 0，就取 \(1-p\)。借助 \(y\) 和 \(1-y\) 交替取 1，两种情况可写成同一个式子：</p>
-        <div class="equation">\[ q(y,p)=p^{y}(1-p)^{1-y} \]</div>
-        <p><strong>2. 从最大似然变成最小损失。</strong>设 \(q_i=q(y_i,p_i)\)。如果给定各自特征后标签相互独立，模型对整组已观察标签给出的似然 \(\mathcal L\) 是各条概率的乘积。训练希望让它尽量大。取对数保留大小顺序并把乘积化为求和，再加负号，就可以用最小化来写：</p>
-        <div class="equation">\[
-          \begin{aligned}
-          \mathcal L&amp;=\prod_{i=1}^{n}q_i\\[6pt]
-          -\log\mathcal L&amp;=\sum_{i=1}^{n}(-\log q_i)
-          \end{aligned}
-        \]</div>
-        <p><strong>3. 展开单条样本的负对数。</strong>用 \(\log(a^b)=b\log a\) 把两个指数移到前面，就得到 Logloss 的定义式。数据集上的无权重 Logloss 是单条损失的平均值。</p>
-        <div class="equation" data-equation-layout="loss-logloss">
-          <span class="equation-wide">\[
-            L(y,p)=-y\log p-(1-y)\log(1-p)
-          \]</span>
-          <span class="equation-narrow">\[
-            \begin{aligned}
-            L(y,p)&amp;=-y\log p\\
-                  &amp;\quad-(1-y)\log(1-p)
-            \end{aligned}
-          \]</span>
-        </div>
-        <p>例如模型给出 \(p=0.9\)。真实标签为 1 时，损失是 \(-\log 0.9\approx0.11\)。真实标签为 0 时，模型只给真实类别 0.1 的概率，损失是 \(-\log 0.1\approx2.30\)。这里的 \(\log\) 是自然对数。</p>
-        <h6>导数与性质</h6>
-        <p>\(g_F,h_F\) 分别是损失对原始分数 \(F\) 的一阶和二阶导数。</p>
-        <div class="equation">\[
-          \begin{aligned}
-          p&amp;=\frac{1}{1+e^{-F}}\\[6pt]
-          g_F&amp;=p-y\\[6pt]
-          h_F&amp;=p(1-p)
-          \end{aligned}
-        \]</div>
-        <p>对有限的原始分数 \(F\)，损失光滑且严格凸。当 \(y=1\) 时，单样本损失可写为 \(L(F,1)=\log(1+e^{-F})\)，随 \(F\) 增大趋近 0。若 \(y=0\) 而 \(p=0.99\)，损失约为 4.61，所以高置信度的错预测会被重罚。</p>
-        <ul>
-          <li><strong>拟合目标。</strong>给定特征后，无权重的期望 logloss 在预测为真实条件概率 \(P(y=1\mid x)\) 时最小。两组分数的排序相同，AUC 可以相同，概率大小不同仍会让 logloss 不同。</li>
-          <li><strong>一阶和二阶看的是不同信息。</strong>上面的 \(g_F,h_F\) 都对原始分数求导。\(p=0.5\) 时 \(h_F=0.25\)，靠近两端时 Hessian 会变小，但非常自信地预测错时，\(|g_F|\) 仍可接近 1。这也是理解 <a href="#xgboost-node-cover">XGBoost 的 cover</a>时要区分的两个量。</li>
-        </ul>
-        <p class="sources">损失的概率形式见 <a href="https://scikit-learn.org/stable/modules/model_evaluation.html#log-loss" target="_blank" rel="noopener">scikit-learn 的 logloss 说明</a>，树模型中的原始分数导数见 <a href="#xgboost-objective">XGBoost 目标与优化</a>。</p>
-
-        <h4 id="s4-topic-4-detail-1">负梯度与残差</h4>
-        <p>回归残差是 \(r=y-\hat y\)。负梯度由损失与求导变量共同决定。在带 \(1/2\) 的平方损失下，\(-g=r\)，因此可以把这一情况下的梯度提升理解为拟合残差。</p>
-        <h5 id="s4-topic-4-detail-3">梯度提升中的目标值</h5>
-        <div class="table-wrap"><table>
-          <thead><tr><th>损失</th><th>负梯度</th><th>对拟合的影响</th></tr></thead>
-          <tbody>
-            <tr><td>平方损失（含 \(1/2\)）</td><td>\(r\)</td><td>残差越大，目标修正幅度越大。</td></tr>
-            <tr><td>绝对损失</td><td>\(\operatorname{sign}(r)\)</td><td>尖点之外只保留方向。</td></tr>
-            <tr><td>二分类 logloss</td><td>\(y-p\)</td><td>数值是标签与概率之差，树实际累加修正的是原始分数 \(F\)。</td></tr>
-          </tbody>
-        </table></div>
-        <p>在梯度提升里，换损失就要根据当前预测重算负梯度。对 XGBoost 一类使用二阶近似的树，Hessian 还会进入叶子分数和分裂增益，详见 <a href="#xgboost-objective">目标与优化</a>。</p>
-
-        <h3 id="gbdt-additive">4.5 GBDT</h3>
+        <h3 id="gbdt-additive">4.3 GBDT</h3>
         <h4>加法模型</h4>
         <p>以决策树作为基学习器时，第 \(t\) 轮学习一个新函数 \(f_t(x)\)，并将它的输出加到上一轮预测上：</p>
         <div class="equation">\[ \hat{y}^{(t)}(x)=\hat{y}^{(t-1)}(x)+f_t(x) \]</div>
@@ -1400,14 +1449,25 @@ print(roc_auc_score(y_eval, eval_probability))</code></pre>
           <figcaption>分裂规则决定输入落入哪个叶子，叶子分数决定本轮修正量；新树作为一个整体加入加法模型。</figcaption>
         </figure>
 
-        <h4>负梯度拟合</h4>
+        <h4 id="gbdt-additive-detail-3">负梯度拟合</h4>
         <p>在第 \(t\) 轮，先根据当前整体预测计算每个训练样本的负梯度，再用一棵新树拟合这些目标值：</p>
         <div class="equation">\[ r_i^{(t)}=-\left.\frac{\partial L(y_i,F(x_i))}{\partial F(x_i)}\right|_{F=F_{t-1}} \]</div>
+        <p>求导变量和残差的定义见 <a href="#s4-topic-4-detail-1">负梯度与残差</a>。下表对比不同损失为新树提供的拟合目标。</p>
+        <h5 id="s4-topic-4-detail-3">梯度提升中的目标值</h5>
+        <div class="table-wrap"><table>
+          <thead><tr><th>损失</th><th>负梯度</th><th>对拟合的影响</th></tr></thead>
+          <tbody>
+            <tr><td>平方损失（含 \(1/2\)）</td><td>\(r\)</td><td>残差越大，目标修正幅度越大。</td></tr>
+            <tr><td>绝对损失</td><td>\(\operatorname{sign}(r)\)</td><td>尖点之外只保留方向。</td></tr>
+            <tr><td>二分类 logloss</td><td>\(y-p\)</td><td>数值是标签与概率之差，树实际累加修正的是原始分数 \(F\)。</td></tr>
+          </tbody>
+        </table></div>
+        <p>在梯度提升里，换损失就要根据当前预测重算负梯度。对 XGBoost 一类使用二阶近似的树，Hessian 还会进入叶子分数和分裂增益，详见 <a href="#xgboost-objective">目标与优化</a>。</p>
         <p>新树的结构和阈值决定如何把样本分组，叶子分数决定每组输出多少修正量。树的表达能力有限，因此通常只能近似拟合负梯度；某些算法还会根据原损失进一步优化叶子分数或步长。</p>
         <div class="callout"><strong>函数空间视角：</strong>整体优化对象是预测函数 \(F\)，每轮新增的 \(f_t\) 提供一个可实现的更新方向。函数空间中的一个点代表一个函数；一棵树是其中一种函数，累加多棵树得到的整体模型也是一个函数。</div>
         <p>标准逐步加法训练通常保留已经学好的树，在每轮构造新树，而不是反复微调上一轮树的叶子分数。新树的叶子分数 \(w_j\) 仍然需要学习，它们是本轮树函数的一部分；仅有这些数字还不足以描述整棵树。</p>
 
-        <h3 id="xgboost">4.6 XGBoost</h3>
+        <h3 id="xgboost">4.4 XGBoost</h3>
         <p>XGBoost 是梯度提升的一种实现。这里学习它常用的树模型：沿用上一节的加法结构，每轮根据当前损失的一阶导数和二阶导数，搜索一棵能改善正则化目标的新树。</p>
         <p>本节以单输出回归和二分类为例，推导不含 L1 正则、样本权重及额外叶子约束的基础形式；先按步长为 1 推导树，再用学习率缩小它的贡献。</p>
 
@@ -2201,7 +2261,7 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
           <li><strong>明确对照结论的范围：</strong>在同一条件下比较 exact 与 hist 的速度、分数差异及指标稳定性，再选择方法。没有实际运行并复现前，不承诺“只换两条等值行就一定复现树变、hist 不变”。</li>
         </ol>
 
-        <h3 id="lightgbm">4.7 LightGBM</h3>
+        <h3 id="lightgbm">4.5 LightGBM</h3>
         <p>LightGBM 同样属于梯度提升树。接着上一节理解：整体模型依然逐轮累加新树，常用目标仍借助梯度与 Hessian 统计量训练；本节重点看它如何组织数据、搜索分裂，以及决定下一步扩展哪个叶子。</p>
         <p>以下以普通 <code>gbdt</code>、常数叶子、单输出任务为主。GOSS 是可选采样策略，EFB 是特征组织优化，二者与树的生长策略分别控制不同环节。</p>
 
@@ -2753,7 +2813,11 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
         <p><strong>公平比较的步骤：</strong>固定训练、验证、最终测试切分和特征可用时点；给两者相近的调参预算及计算资源；分别寻找合理的复杂度、学习率和最佳轮数。相同 <code>max_depth</code>、相同树数并不代表相同模型容量，也不应把一个库的默认参数直接套到另一个库。</p>
         <p>先用普通提升基线，再单独对照 GOSS、采样或类别编码的增量收益，避免同时改多项后无法归因。记录数据准备加训练总耗时、峰值内存、最佳轮数、验证指标、校准与推理成本。若使用样本权重或改变了缺失／类别表示，应明确两套实验是否仍在比较同一个问题。</p>
         <p class="sources">能力交集核对依据：<a href="https://xgboost.readthedocs.io/en/stable/tutorials/categorical.html" target="_blank" rel="noopener">XGBoost 类别教程</a>、<a href="https://xgboost.readthedocs.io/en/stable/treemethod.html" target="_blank" rel="noopener">XGBoost 树方法</a>与 <a href="https://lightgbm.readthedocs.io/en/stable/Features.html" target="_blank" rel="noopener">LightGBM 特性</a>。选型起点是据此提出的实验方法，不是特定硬件或数据上的性能测试结果。</p>
-        <h3 id="dart">4.8 DART</h3>
+      </section>
+      <section id="modeling-methods">
+        <h2>5. 建模方法</h2>
+        <p>本章从两个层面介绍建模方法。DART 改变 <a href="#gbdt-additive">GBDT</a> 的逐轮训练方式，Stacking 学习如何组合多个基模型的预测。</p>
+        <h3 id="dart">5.1 DART</h3>
         <h4 id="dart-training">丢树与重标定</h4>
         <p><strong>DART（Dropouts meet Multiple Additive Regression Trees）</strong>把 dropout 用在梯度提升树上。普通 GBDT 每轮用全部已有树算当前分数，随后让新树修正剩余误差。DART 在部分训练轮临时拿掉若干已有树，用剩下的树重新算分数和导数，再据此训练新树。轮末把被移出的树放回，同时缩放它们和新树的贡献。</p>
         <p>当早期树承担了大部分预测、后期树只在少量训练样本上做局部修补时，随机移出旧树会让后续树在不同的树组合上学习。这有助于减轻对少数早期树的依赖。DART 操作的是<strong>已有树的集合</strong>，行采样和列采样则分别改变建树所用的样本和候选特征。</p>
@@ -2793,10 +2857,135 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
         <p><strong>何时对照：</strong>普通提升模型的训练指标持续改善、验证指标却提前走弱时，可把 DART 作为一种正则化方案做同口径对照。随机丢树会增加训练成本和波动，效果以验证集及独立时间外评估为准。</p>
         <p><strong>怎么选轮：</strong>LightGBM 的 DART 模式下，官方 <code>early_stopping()</code> 回调无效，可在开发验证集上比较不同固定轮数，或在候选轮次保存完整模型快照。XGBoost 可以监控早停，但 DART 后续轮次会改写部分旧树的权重。若要保留历史最佳轮当时的模型，指标改善时就保存完整模型。</p>
         <p class="sources">接口、默认设置与早停行为见 <a href="https://lightgbm.readthedocs.io/en/stable/Parameters.html#drop_rate" target="_blank" rel="noopener">LightGBM 参数</a>、<a href="https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.early_stopping.html" target="_blank" rel="noopener">LightGBM 早停文档</a>、<a href="https://xgboost.readthedocs.io/en/stable/tutorials/dart.html" target="_blank" rel="noopener">XGBoost DART 说明</a>与 <a href="https://github.com/dmlc/xgboost/blob/v3.2.0/src/gbm/gbtree.cc#L3809-L3872" target="_blank" rel="noopener">XGBoost 权重更新实现</a>。</p>
+
+        <h3 id="stacking">5.2 Stacking</h3>
+        <h4 id="stacking-layers">两层结构</h4>
+        <p>Stacking（堆叠集成）用多份基模型预测作为输入，再学习如何组合它们。以风控二分类为例，第一层可以由逻辑回归、随机森林、XGBoost 或 LightGBM 输出坏样本概率，第二层用一个逻辑回归（元模型）把这些概率组合成最终预测。回归任务遵循同样的流程，把基模型的预测值交给回归元模型。</p>
+
+        <h4 id="stacking-oof">折外训练与推理</h4>
+        <ol>
+          <li><strong>同一套分折生成预测。</strong>对每个基模型逐折训练，只预测当前留出折，再将预测放回原样本位置。例如第 3 折的样本，只接收用第 1、2 折训练的模型预测。</li>
+          <li><strong>拼成二层训练表。</strong>每个样本一行，每个基模型的折外预测一列。用这些预测作为特征、原始任务的标签作为目标，拟合元模型。二分类使用正类概率即可，因为两列类别概率之和恒为 1。</li>
+          <li><strong>重训第一层并推理。</strong>在完整开发集上分别重训基模型。对新样本先生成各基模型的预测，保持二层特征的顺序和尺度一致，再送入已拟合的元模型。</li>
+        </ol>
+        <div class="sk" id="skdemo" role="group" aria-label="Stacking 五步动画">
+          <div class="dots" role="group" aria-label="跳转到动画步骤"></div>
+          <p class="sk-title">1. 两层结构</p>
+          <div class="desc"></div>
+          <div class="sw">
+            <div class="dg" aria-hidden="true"><svg></svg></div>
+            <table aria-label="各样本的折外预测与原始标签"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+          </div>
+          <div class="note"></div>
+          <div class="equation" data-equation-layout="stacking-demo">
+            <div data-sk-formula="layers">\[
+              \hat p=\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p^{(k)}\right)
+            \]</div>
+            <div data-sk-formula="folds" hidden>\[
+              D=F_1\cup F_2\cup F_3
+            \]</div>
+            <div data-sk-formula="oof" hidden>\[
+              p_i^{(k)}=\hat f_k^{(-j)}(x_i),\qquad i\in F_j
+            \]</div>
+            <div data-sk-formula="meta" hidden>
+              <span class="equation-wide">\[
+                \min_{w_0,\boldsymbol w}\sum_{i=1}^{9}
+                \ell\left(y_i,\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p_i^{(k)}\right)\right)
+              \]</span>
+              <span class="equation-narrow">\[
+                \begin{aligned}
+                \hat p_i&amp;=\sigma\left(w_0+\sum_{k=1}^{4}w_k\,p_i^{(k)}\right)\\
+                &amp;\min_{w_0,\boldsymbol w}\sum_{i=1}^{9}\ell(y_i,\hat p_i)
+                \end{aligned}
+              \]</span>
+            </div>
+            <div data-sk-formula="refit" hidden>
+              <span class="equation-wide">\[
+                \hat f_k=\operatorname{fit}_k(D),\qquad k=1,\dots,4
+              \]</span>
+              <span class="equation-narrow">\[
+                \begin{gathered}
+                \hat f_k=\operatorname{fit}_k(D)\\
+                k=1,\dots,4
+                \end{gathered}
+              \]</span>
+            </div>
+            <div data-sk-formula="prediction" hidden>
+              <span class="equation-wide">\[
+                \hat p_{\mathrm{new}}=\sigma\left(-3.2+1.0\times0.62+1.2\times0.55
+                +2.0\times0.71+2.2\times0.68\right)\approx0.73
+              \]</span>
+              <span class="equation-narrow">\[
+                \begin{aligned}
+                z_{\mathrm{new}}&amp;=-3.2+1.0\times0.62\\
+                  &amp;\quad+1.2\times0.55+2.0\times0.71\\
+                  &amp;\quad+2.2\times0.68\\
+                \hat p_{\mathrm{new}}&amp;=\sigma(z_{\mathrm{new}})\approx 0.73
+                \end{aligned}
+              \]</span>
+              <span class="equation-compact">\[
+                \begin{aligned}
+                z_{\mathrm{new}}&amp;=-3.2+1.0\times0.62\\
+                  &amp;\quad+1.2\times0.55\\
+                  &amp;\quad+2.0\times0.71\\
+                  &amp;\quad+2.2\times0.68\\
+                \hat p_{\mathrm{new}}&amp;=\sigma(z_{\mathrm{new}})\approx 0.73
+                \end{aligned}
+              \]</span>
+            </div>
+          </div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <div class="callout"><strong>为什么用 OOF？</strong> 基模型在训练样本上可能显得特别准，尤其是容量大的模型。元模型如果学习的是这些训练内预测，可能过度信任某个模型。用<a href="#cv-scores-oof">折外预测（OOF）</a>构造二层特征，可以让元模型看到更接近未见样本的预测表现。</div>
+        <p>生成某一折的预测时，填补、编码、特征筛选、调参和早停等拟合步骤也要避开该折。若基模型需要早停，可在当前训练部分内部再留出验证数据。评估整个集成时，用独立 Test 或 OOT，或者在每个外层训练折里重新生成 OOF 并拟合元模型。二层训练表上的 AUC 属于元模型的训练内表现。</p>
+
+        <h4 id="stacking-oot">时间外验证</h4>
+        <p>风控时序数据可把开发集按时间排成多个窗口，用较早窗口的已成熟标签训练第一层，给下一窗口生成折外分数，再只用有折外分数且标签已成熟的行训练元模型。最早窗口可以提供训练样本，通常没有折外分数。分折时同时核对观察期、标签成熟期和同客户多笔记录的边界。最终 OOT 留作评估，不参与二层训练、早停或选型。</p>
+        <p><code>StackingClassifier</code> 内部用 <code>cross_val_predict</code> 生成元模型的训练输入，要求每条样本恰好进入一个验证折。常规 <code>TimeSeriesSplit</code> 会留下未验证的起始窗口，时序场景需要手工汇总滚动折外预测。</p>
+
+        <h4 id="stacking-comparison">集成对比</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>方法</th><th>组合方式</th></tr></thead>
+          <tbody>
+            <tr><td>Bagging（装袋）</td><td>分别在有放回抽样的数据上训练多个基模型，再平均或投票，例如随机森林。</td></tr>
+            <tr><td>Boosting（提升）</td><td>逐轮添加新模型，修正当前集成的预测，详见 <a href="#gbdt-additive">GBDT</a>。</td></tr>
+            <tr><td>软投票</td><td>直接等权或按预设权重平均各模型的概率。</td></tr>
+            <tr><td>Blending</td><td>用一份独立的留出集生成基模型预测并拟合元模型，流程简单，可供二层学习的样本较少。</td></tr>
+            <tr><td>Stacking</td><td>用多个验证折的折外预测拟合元模型，可覆盖更多开发样本，需要重复训练基模型。</td></tr>
+          </tbody>
+        </table></div>
+        <p>当基模型在不同客群或时间窗犯的错误具有互补性，Stacking 更有机会带来增益。若模型分数高度相关，提升可能有限，二层还可能放大某些月份的偶然关系。可用相同客群和切分比较最强单模型、等权融合和 Stacking，检查 Test 与 OOT 的 AUC、KS、月度波动及推理开销。用分数作概率时，一并比较校准表现。</p>
+
+        <h4 id="stacking-example">代码示例</h4>
+        <p>以下是独立样本的二分类示例。假设 <code>X_dev</code> 与 <code>X_eval</code> 都是数值特征，<code>X_eval</code> 是未参与训练和选型的评估集。<code>stack_method</code> 指定二层用各基模型的概率，<code>passthrough=False</code> 表示二层只接收这些概率。滚动时间分折按上面的时序流程实现。</p>
+        <pre><code class="language-python">from sklearn.ensemble import RandomForestClassifier, StackingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+base_models = [
+    ("logistic", make_pipeline(SimpleImputer(), StandardScaler(), LogisticRegression())),
+    ("forest", make_pipeline(SimpleImputer(), RandomForestClassifier(random_state=42))),
+]
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+stack = StackingClassifier(
+    estimators=base_models,
+    final_estimator=LogisticRegression(),
+    cv=folds,
+    stack_method="predict_proba",
+    passthrough=False,
+)
+stack.fit(X_dev, y_dev)
+eval_probability = stack.predict_proba(X_eval)[:, 1]
+print(roc_auc_score(y_eval, eval_probability))</code></pre>
+        <p class="sources">算法来源及实现细节见 <a href="https://doi.org/10.1016/S0893-6080(05)80023-1" target="_blank" rel="noopener">Wolpert 的 Stacked Generalization</a>、<a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html" target="_blank" rel="noopener">StackingClassifier</a> 和 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html" target="_blank" rel="noopener">cross_val_predict</a>。</p>
       </section>
       <section id="s5">
-        <h2>5. 模型训练与验证</h2>
-        <h3 id="s5-topic-1">5.1 基础训练流程</h3>
+        <h2>6. 模型训练与验证</h2>
+        <h3 id="s5-topic-1">6.1 基础训练流程</h3>
         <ol>
           <li><strong>定任务与标签。</strong>明确预测对象、观察时点、标签窗口、标签成熟期和主评估指标。以逐笔放款为例，特征只能使用业务观察时点已经可用的信息，评估样本需要等标签成熟。</li>
           <li><strong>备样本并留出评估集。</strong>核对逐笔粒度、重复记录和字段口径，根据客户分组及时间边界预留独立评估数据。若已切成 Train、Test、OOT，可在 Train 内做交叉验证和选型，Test 做阶段检查，最终用独立 OOT 评估未来表现。</li>
@@ -2806,7 +2995,7 @@ best_booster.save_model("xgb_best.ubj")</code></pre>
         </ol>
         <p class="sources">折内拟合和预处理边界见 <a href="https://scikit-learn.org/stable/common_pitfalls.html#data-leakage" target="_blank" rel="noopener">scikit-learn 数据泄漏说明</a>。选型后重训和留出集的用法见 <a href="https://scikit-learn.org/stable/modules/cross_validation.html" target="_blank" rel="noopener">交叉验证指南</a>。</p>
 
-        <h3 id="five-fold-cv">5.2 5 折交叉验证</h3>
+        <h3 id="five-fold-cv">6.2 5 折交叉验证</h3>
         <h4 id="cv-workflow">基本流程</h4>
         <p><strong>5 折交叉验证（5-fold cross-validation）</strong>：把用于模型开发的数据划为 5 个互不重叠、大小尽量接近的子集；每次取 4 份训练、剩下 1 份验证，轮换 5 次。得到的是 <strong>5 个分别训练的模型和 5 份验证结果</strong>，用于观察方法在不同样本划分下的表现。</p>
         <div class="cv" id="cvdemo" role="group" aria-label="五折交叉验证动画">
@@ -2960,7 +3149,7 @@ final_model = clone(base_model).fit(X_dev, y)
 test_probability = final_model.predict_proba(X_test)[:, 1]
 </code></pre>
         <p>这里 <code>clone</code> 为每折创建未拟合的新流程；填补和标准化在 <code>fit</code> 时仅学习当前训练折。末尾重新训练的是单模型部署方案；若预先选择五模型集成，可用 <code>np.mean([m.predict_proba(X_test)[:, 1] for m in fold_models], axis=0)</code>。本笔记的示例验证用于检查代码，不代表真实业务效果。</p>
-<h3 id="s5-topic-2">5.3 类别不平衡与样本权重</h3>
+<h3 id="s5-topic-2">6.3 类别不平衡与样本权重</h3>
         <h4 id="class-imbalance-weighting">类别平衡权重</h4>
         <h5>场景与目的</h5>
         <p>欺诈、违约等任务常见“负类多、正类少”。例如 10,000 条记录中 9,000 条为正常、1,000 条为违约；全部预测正常也有 90% accuracy，却漏掉所有违约。<strong>类别平衡权重</strong>提高某类错误在训练损失中的相对代价，让有限容量的模型更重视该类样本，适用于少数类识别不足或业务漏判代价较高的场景。</p>
@@ -3056,6 +3245,77 @@ lgb_manual = lgb.LGBMClassifier(
 )
 </code></pre>
         <p>正类较少时，两个手动配置提高正类贡献。若正类反而更多，则 s 小于 1，表示降低正类相对权重；LightGBM 自动方案会提高负类权重，两者相对比例相近但整体尺度不同。配置后还应记录原始类别数、既有样本权重、最终各类权重总量和验证结果。</p>
+
+        <h4 id="class-resampling">类别重采样</h4>
+        <p>以好样本为多数类、坏样本为少数类为例，类别加权改变每条样本在损失中的贡献，类别重采样改变训练数据里两类出现的次数。下面三段动画都从同一组模拟样本开始，共 60 个好样本和 12 个坏样本，便于观察不同方法改变了哪些点。</p>
+
+        <h5 id="random-oversampling">随机过采样</h5>
+        <p>从少数类中有放回地抽取并复制原始记录。例子里复制 48 条坏样本，使好坏各有 60 条。对按样本求和的损失，同一条记录出现 \(m\) 次等价于让它的损失项乘以 \(m\)。有行采样、最小叶子样本量等约束时，复制与赋权的训练结果仍可能有差异。</p>
+        <p>希望保留多数类的全部数据，同时提高少数类对训练的影响时，可以比较过采样和类别加权。重复记录会增加训练行数，少量坏样本中出现的错标和异常也可能被反复放大。</p>
+        <div class="credit-demo resampling-demo" id="usdemo" role="group" aria-label="随机过采样五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw resampling-stage">
+            <svg viewBox="0 0 482 272" role="img" aria-label="原始坏样本及其重复副本"></svg>
+            <div class="sample-summary">
+              <div class="sample-stat">好样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div class="sample-stat bad">坏样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div>好坏比例 <b class="sample-ratio"></b></div>
+              <div class="sample-key"><span>原有好样本</span><span class="bad">原有坏样本</span><span class="copy">坏样本副本</span></div>
+            </div>
+          </div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+
+        <h5 id="random-undersampling">随机欠采样</h5>
+        <p>从多数类随机保留一部分记录，少数类原样保留。例子里从 60 个好样本中抽取 12 个，训练集共 24 条。多数类数量很大时，这样可以缩短训练时间。抽得太狠可能丢掉低频渠道、时间段或边界附近的好样本，因此可用几个保留比例做对照，并检查各客群覆盖。</p>
+        <p>坏样本全部保留、好样本在本类内按相同概率 \(\beta\) 保留时，采样后的坏样本概率会升高。若 \(q\) 是抽样后分布上的真实条件概率，那么自然客群的概率 \(p\) 可按动画末尾的公式换算。实际模型输出有误差，要在自然分布上验证校准。若采样还依赖渠道、特征或时间，一个全局 \(\beta\) 通常不足以修正。</p>
+        <div class="credit-demo resampling-demo" id="dsdemo" role="group" aria-label="随机欠采样五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw resampling-stage">
+            <svg viewBox="0 0 482 272" role="img" aria-label="多数类样本移除前后的二维覆盖范围"></svg>
+            <div class="sample-summary">
+              <div class="sample-stat">好样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div class="sample-stat bad">坏样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div>好坏比例 <b class="sample-ratio"></b></div>
+              <div class="sample-key"><span>原有好样本</span><span class="bad">原有坏样本</span></div>
+            </div>
+          </div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+
+        <h5 id="smote">SMOTE</h5>
+        <p>SMOTE（Synthetic Minority Over-sampling Technique，合成少数类过采样技术）通过同类近邻之间的插值扩充少数类。先选一个少数类样本 \(\mathbf x_i\)，在其余同类样本中找 \(k\) 个近邻，再随机挑一个 \(\mathbf x_j\)。从 0 到 1 均匀抽取 \(\lambda\)，沿 \(\mathbf x_i\) 到 \(\mathbf x_j\) 的线段移动相应比例，得到一个带少数类标签的新向量。</p>
+        <p>少数类有足够样本、连续特征距离有业务含义时，可以尝试。近邻依赖特征尺度，有不同量纲时应在训练折内拟合缩放。<code>k_neighbors</code> 必须小于当前训练折内用于插值的少数类样本数。若少数类离群、与多数类重叠或分成多个小簇，插值可能填出本来不该有样本的区域。类别编码、缺失哨兵值和受业务规则限制的字段也不能直接按连续量插值。混合连续与类别特征时可评估 SMOTENC，再检查生成值的业务可行性。</p>
+        <div class="credit-demo resampling-demo" id="smdemo" role="group" aria-label="SMOTE五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw resampling-stage">
+            <svg viewBox="0 0 482 272" role="img" aria-label="少数类近邻连线、插值与离群点相关的合成样本"></svg>
+            <div class="sample-summary">
+              <div class="sample-stat">好样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div class="sample-stat bad">坏样本 <b class="sample-count"></b><div class="sample-track" aria-hidden="true"><div class="sample-bar"></div></div></div>
+              <div>好坏比例 <b class="sample-ratio"></b></div>
+              <div class="sample-key"><span>原有好样本</span><span class="bad">原有坏样本</span><span class="synthetic">合成坏样本</span></div>
+            </div>
+          </div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+
+        <h5>切分与验证</h5>
+        <p><strong>先切分，只重采样训练部分。</strong>做交叉验证时，把预处理、采样器和模型放在 imbalanced-learn 的 Pipeline 中，由每个训练折独立拟合。验证折、Test 和 OOT 都保留自然好坏比例。风控按时间验证时，近邻也只能来自当前训练时间窗。</p>
+        <p>图中的 1:1 便于演示。实际可用 <code>sampling_strategy</code> 比较多个比例，并保留原始数据和仅类别加权的基线。各方案使用同一套自然分布的验证集，比较排序、固定通过率下的坏样本捕获和概率校准。SMOTE 会改变少数类在特征空间中的分布，不能直接套用只改先验概率时的常数校正式。</p>
+        <p class="sources">参考 <a href="https://imbalanced-learn.org/stable/over_sampling.html" target="_blank" rel="noopener">过采样与 SMOTE</a>、<a href="https://imbalanced-learn.org/stable/references/generated/imblearn.under_sampling.RandomUnderSampler.html" target="_blank" rel="noopener">随机欠采样</a>及 <a href="https://imbalanced-learn.org/stable/common_pitfalls.html#data-leakage" target="_blank" rel="noopener">重采样与数据泄漏</a>。</p>
 
         <h4 id="adversarial-weighting">对抗验证与样本加权</h4>
         <h5>问题与思路</h5>
@@ -3288,7 +3548,7 @@ future_probability = model.predict_proba(X_future)[:, 1]
 </code></pre>
         <p>代码先减去最大 log 权重以提高数值稳定性，再归一化，不改变纯指数权重的相对关系。极端跨度下很旧的记录仍可能接近零，需结合 ESS 检查。长度相等不能证明样本对应正确，实际应通过固定主键或明确的行顺序对齐；模型示例未校验标签成熟期，该条件必须在样本准备阶段落实。</p>
         <p class="sources">样本权重接口见 <a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html" target="_blank" rel="noopener">RandomForestClassifier.fit</a>。图、候选半衰期与代码用于解释和验证计算流程，不代表这些参数能保证真实 OOT 效果。</p>
-<h3 id="s5-topic-3">5.4 超参数与过拟合</h3>
+<h3 id="s5-topic-3">6.4 超参数与过拟合</h3>
         <h4 id="grid-search">网格搜索</h4>
         <h5>搜索原理</h5>
         <p><strong>网格搜索（Grid Search）</strong>：先为若干超参数列出候选值，穷举它们的组合，按同一验证规则评分，再选出表现最好的候选。超参数是训练前指定的设置，如树深、叶子最少样本数和学习率；模型拟合时学习的分裂点、叶子分数不属于这次人工枚举的参数。</p>
@@ -3386,8 +3646,68 @@ final_model = search.best_estimator_
 test_probability = final_model.predict_proba(X_test)[:, 1]
 </code></pre>
         <p><code>mean_test_score</code> 中的 test 指每折留出的验证部分，<strong>不是外部独立测试集</strong>。本示例没有在测试集上选参数；只有方案确定后，才结合测试标签计算最终指标。GridSearchCV 不会自动保存所有候选的全部折模型，也不会自动生成完整 OOF 预测；需要这些结果时另行设计流程。</p>
+
+        <h4 id="bayesian-optimization">贝叶斯优化</h4>
+        <p><strong>贝叶斯优化</strong>用已经试过的参数和验证分数来决定下一次试什么。每次训练和验证都有成本，可以先用轻量的代理模型估计参数与分数的关系，再把实际训练预算用在更值得评估的候选上。下面以最大化验证 AUC 为例。</p>
+        <h5>搜索过程</h5>
+        <ol>
+          <li><strong>初始试验。</strong>定义学习率、树深等参数的搜索空间，用若干组不同的配置取得第一批验证分数。</li>
+          <li><strong>拟合代理模型。</strong>根据已有试验拟合高斯过程（GP）。对每个候选，它给出分数的预测均值和标准差。前者估计表现，后者描述代理模型的预测不确定性。</li>
+          <li><strong>用采集函数选点。</strong>期望提升（EI）衡量候选相对当前最好成绩的潜在收益。某组参数可能因为预测分数高而值得继续试，也可能因为探索不足且有机会取得高分而值得一试。</li>
+          <li><strong>实际评估并更新。</strong>用选中的参数训练，在同一验证口径下打分，把结果加入历史。重复拟合与选点，直到达到试验次数或时间预算，再从实际试过的配置里选出验证表现最好的。</li>
+        </ol>
+        <h5>高斯过程与期望提升</h5>
+        <p>动画横轴是以对数尺度展示的学习率，公式里用 \(x=\log_{10}(\mathrm{learning\_rate})\) 表示搜索坐标。\(f(x)\) 是模拟验证 AUC，\(\mathcal D_t\) 是前 \(t\) 次的试验记录，\(f_t^\star\) 是已观测到的最高分。EI 只累计超过 \(f_t^\star+\xi\) 的部分，动画取 \(\xi=0.002\)，且 \((u)_+=\max(u,0)\)。每次在候选网格中尚未评估的点 \(\mathcal C_t\) 里选 EI 最大的一个。这个网格用于计算代理模型和 EI，只有选中的点需要评估目标。</p>
+        <div class="credit-demo bo" id="bodemo" role="group" aria-label="贝叶斯优化五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw" tabindex="0" role="region" aria-label="AUC 和期望提升图">
+            <svg viewBox="0 0 680 311" role="img" aria-label="学习率与验证 AUC、高斯过程预测及期望提升">
+              <defs><clipPath id="bo-chart-clip"><rect x="60" y="30" width="560" height="150"></rect></clipPath></defs>
+            </svg>
+          </div>
+          <p class="chart-hint">可横向滑动查看完整曲线。</p>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <h5>适用场景</h5>
+        <p>单次拟合耗时、参数效果有一定规律且试验预算有限时，可以用贝叶斯优化更集中地分配预算。候选很少时可直接做网格搜索。需要一次启动大量并行任务时，随机搜索容易分发，也可以使用支持批量建议的贝叶斯优化。搜索空间过大或验证分数噪声很高时，代理模型给出的选点优势可能减弱。</p>
+        <p>各次试验用相同的数据切分或交叉验证折、评价指标和训练预算。反复按验证分数挑参数，会让最佳验证分数偏乐观。参数和重训方案确定后，再用独立测试集或 OOT 检查泛化表现。</p>
+        <p><a href="#optuna">Optuna</a> 可以用 <code>GPSampler</code> 走高斯过程路线。它的 <code>TPESampler</code> 则从历史试验中估计参数分布，下面单独介绍。</p>
+        <p class="sources">参考 <a href="https://arxiv.org/abs/1807.02811" target="_blank" rel="noopener">贝叶斯优化教程</a>、<a href="https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.GPSampler.html" target="_blank" rel="noopener">Optuna GPSampler 文档</a>和 <a href="https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html" target="_blank" rel="noopener">Optuna TPESampler 文档</a>。</p>
+
+        <h4 id="optuna">Optuna</h4>
+        <p><strong>Optuna</strong> 把超参数搜索组织为一组试验。<code>Trial</code> 是一次参数评估，<code>Study</code> 保存试验的参数、分数和状态。目标函数 <code>objective(trial)</code> 声明参数的搜索范围、训练模型并返回验证指标。采样器决定下一组试什么，剪枝器依据训练中途的结果决定是否提前结束该次试验。</p>
+        <p>例如用 <code>trial.suggest_float("learning_rate", 1e-3, 0.3, log=True)</code> 在对数尺度搜索学习率，用 <code>trial.suggest_int("max_depth", 3, 9)</code> 搜索树深。若目标是验证 AUC，将 Study 的优化方向设为 <code>maximize</code>。<code>study.optimize(objective, n_trials=24)</code> 执行试验，<code>study.best_params</code> 返回目前最高目标分数对应的参数。</p>
+        <h5>TPE 采样</h5>
+        <p>TPE（Tree-structured Parzen Estimator）先随机探索。累积足够的记录后，按目标分数把历史试验分成表现较好的一组和其余一组，为两组的参数分别估计密度 \(\ell(x)\) 和 \(g(x)\)。比值 \(\ell(x)/g(x)\) 越大，表示该候选更集中在历史表现较好的区域。动画用学习率的密度作简化演示，并把试验的深度及 AUC 一并记在表中。实际搜索仍受搜索空间、试验预算和验证噪声影响。</p>
+        <div class="credit-demo op" id="opdemo" role="group" aria-label="Optuna TPE 五步动画">
+          <div class="dots" role="group" aria-label="跳转步骤"></div>
+          <p class="demo-title"></p>
+          <div class="desc"></div>
+          <div class="sw"><div class="stage">
+            <div class="lp l1"><svg role="img" aria-label="Optuna 的试验循环" viewBox="0 0 420 268"></svg></div>
+            <div class="lp l2 code-panel" hidden><pre></pre></div>
+            <div class="lp l3" hidden><svg role="img" aria-label="学习率与模拟验证 AUC 的散点图" viewBox="0 0 420 268"></svg></div>
+            <div class="lp l4" hidden><svg role="img" aria-label="剪枝前后的模拟学习曲线" viewBox="0 0 420 268"></svg></div>
+            <div class="hist">
+              <div class="hh">Study 试验记录（最近 11 条）</div>
+              <div class="hb"></div>
+              <table aria-label="试验参数和 AUC"><thead><tr><th>#</th><th>lr</th><th>depth</th><th>AUC</th><th>来源 / 状态</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div></div>
+          <div class="note"></div>
+          <div class="equation"></div>
+          <div class="ctl"><button type="button" data-k="prev">◀ 上一步</button><button type="button" data-k="play">▶ 播放</button><button type="button" data-k="next">下一步 ▶</button></div>
+        </div>
+        <h5>剪枝与验证</h5>
+        <p>每个可比的训练步用 <code>trial.report(score, step)</code> 记录中间指标。如果 <code>trial.should_prune()</code> 返回真，可抛出 <code>optuna.TrialPruned()</code> 来结束本次试验。在最大化 AUC 的例子中，<code>MedianPruner</code> 把本次试验截至当前的最佳 AUC \(b_k(s)\)，与历史已完成试验在同一步 \(s\) 的 AUC 中位数比较。式中的 \(J\) 是这些有同一步有效记录的试验。动画设置了启动试验数与试验内预热步数。</p>
+        <p>各 trial 使用一致的开发集划分、评分规则和预算。对时间外评估，保留最终 OOT 到选参结束后再打分。若用交叉验证，分箱、预处理和特征筛选应在各训练折内拟合，跨折的中间指标也要按相同训练进度汇总。</p>
+        <p class="sources">参考 <a href="https://optuna.readthedocs.io/en/stable/reference/generated/optuna.study.Study.html" target="_blank" rel="noopener">Study 文档</a>、<a href="https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html" target="_blank" rel="noopener">TPESampler 文档</a>和 <a href="https://optuna.readthedocs.io/en/stable/reference/generated/optuna.pruners.MedianPruner.html" target="_blank" rel="noopener">MedianPruner 文档</a>。</p>
 </section>
-      <section id="s6"><h2>6. 模型评估与指标</h2><h3>6.1 混淆矩阵及阈值指标</h3><p class="placeholder">待补充。</p><h3>6.2 ROC、AUC 与 KS</h3>
+      <section id="s6"><h2>7. 模型评估与指标</h2><h3>7.1 混淆矩阵及阈值指标</h3><p class="placeholder">待补充。</p><h3>7.2 ROC、AUC 与 KS</h3>
         <h4 id="roc-auc">ROC 与 AUC</h4>
         <p>以坏样本为正类，模型分数越高表示风险越高。对任一阈值 \(t\)，把 \(s\ge t\) 的样本判为坏。\(TP(t)\) 是被判为坏的坏样本数，\(FP(t)\) 是被判为坏的好样本数。各自除以实际的坏、好样本总数 \(B,G\)，得到捕获率 TPR 和误判率 FPR。</p>
         <div class="equation">\[\mathrm{TPR}(t)=\frac{TP(t)}{B}\]</div>
@@ -3428,10 +3748,10 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
         </div>
         <p>全量 KS 扫描每个不同分数，分箱 KS 只在箱边界计算。方向和样本一致时，箱边界上的最大差不会超过全量阈值的最大差。最大差所在阈值适合作为诊断点，实际策略阈值还要结合通过率和误判成本决定。</p>
         <p class="sources">双侧统计量与方向性差值的定义见 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ks_2samp.html" target="_blank" rel="noopener">SciPy 两样本 KS 文档</a>。</p>
-        <h3>6.3 PR、召回率与业务指标</h3><p class="placeholder">待补充。</p><h3>6.4 分箱、校准与稳定性指标</h3><p class="placeholder">待补充。</p></section>
+        <h3>7.3 PR、召回率与业务指标</h3><p class="placeholder">待补充。</p><h3>7.4 分箱、校准与稳定性指标</h3><p class="placeholder">待补充。</p></section>
       <section id="s7">
-        <h2>7. 模型解释与诊断</h2>
-        <h3>7.1 特征贡献与解释方法</h3>
+        <h2>8. 模型解释与诊断</h2>
+        <h3>8.1 特征贡献与解释方法</h3>
         <h4 id="shap">SHAP</h4>
         <p><strong>SHAP（SHapley Additive exPlanations）</strong>把一条样本的模型输出分解为参考基准和各特征的贡献。对于固定的背景数据与输出尺度，\(\varphi_0\) 是基准输出，\(\varphi_i(x)\) 是特征 \(i\) 对样本 \(x\) 的归因。正值推高输出，负值拉低输出。</p>
         <div class="equation">\[f(x)=\varphi_0+\sum_{i=1}^{M}\varphi_i(x)\]</div>
@@ -3459,9 +3779,9 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
         <h5>解释口径</h5>
         <p>先核对模型输出的尺度，再解释数值。动画在概率尺度上演示，XGBoost 二分类的原始输出则可能是 log-odds。若在原始分数空间计算归因，先将基准和贡献求和，再对总和应用 sigmoid 得到概率。比较客群或模型前，对齐输出尺度、背景数据与特征依赖处理方式。相关特征之间的归因可能随解释口径变化，报告中应将这些值表述为模型预测归因。</p>
         <p class="sources">参考 <a href="https://papers.nips.cc/paper_files/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html" target="_blank" rel="noopener">SHAP 原始论文</a>、<a href="https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html" target="_blank" rel="noopener">TreeExplainer 文档</a>、<a href="https://shap.readthedocs.io/en/latest/generated/shap.plots.waterfall.html" target="_blank" rel="noopener">瀑布图文档</a>和<a href="https://shap.readthedocs.io/en/latest/generated/shap.plots.beeswarm.html" target="_blank" rel="noopener">蜂群图文档</a>。</p>
-        <h3>7.2 分群表现与误差分析</h3><p class="placeholder">待补充。</p>
+        <h3>8.2 分群表现与误差分析</h3><p class="placeholder">待补充。</p>
       </section>
-      <section id="s8"><h2>8. 部署、监控与迭代</h2><h3>8.1 上线与推理</h3><p class="placeholder">待补充。</p><h3>8.2 监控、漂移与重训</h3>
+      <section id="s8"><h2>9. 部署、监控与迭代</h2><h3>9.1 上线与推理</h3><p class="placeholder">待补充。</p><h3>9.2 监控、漂移与重训</h3>
         <h4 id="distribution-shift">协变量漂移与概念漂移</h4>
         <h5>分布定义</h5>
         <p>设 \(X\) 为模型可见特征，\(Y\) 为业务标签，\(S\) 表示历史训练期、\(T\) 表示目标时间段。联合分布可写成：</p>
@@ -3533,13 +3853,25 @@ test_probability = final_model.predict_proba(X_test)[:, 1]
         </ol>
         <p>按变化过程还可描述为突发、渐变或周期性复现等；这些描述的是<strong>怎样随时间变化</strong>，与“p(X) 还是 P(Y|X) 改变”属于不同分类维度，不能互相替代。</p>
 </section>
-      <section id="s9"><h2>9. 易错点与经验总结</h2><p class="placeholder">待补充。</p></section>
-      <section id="s10"><h2>10. 待整理</h2><p>暂存暂时无法确定章节、需要结合上下文补充的内容。整理后应移入正式章节。</p></section>
+      <section id="s9"><h2>10. 易错点与经验总结</h2><p class="placeholder">待补充。</p></section>
+      <section id="s10"><h2>11. 待整理</h2><p>暂存暂时无法确定章节、需要结合上下文补充的内容。整理后应移入正式章节。</p></section>
       <section id="changelog" aria-labelledby="changelog-heading">
         <h2 id="changelog-heading">更新日志</h2>
         <div class="release-stack">
           <div class="release-stage">
             <div class="release-deck">
+              <section class="release-card" aria-labelledby="release-1-5">
+                <div class="release-content">
+                  <h3 id="release-1-5">1.5</h3>
+                  <ul>
+                    <li>新增 Optuna 调参笔记及五步动画，展示试验记录、TPE 采样和中位数剪枝。</li>
+                    <li>新增贝叶斯优化笔记及五步动画，展示高斯过程、期望提升与迭代选参。</li>
+                    <li>补充决策树预剪枝和后剪枝，加入两段五步动画及代价复杂度剪枝说明。</li>
+                    <li>新增类别重采样，配三段动画展示随机过采样、随机欠采样和 SMOTE。</li>
+                    <li>将损失函数、梯度与残差归入基本概念，并将模型与建模方法分章，DART 和 Stacking 归入建模方法。</li>
+                  </ul>
+                </div>
+              </section>
               <section class="release-card" aria-labelledby="release-1-4">
                 <div class="release-content">
                   <h3 id="release-1-4">1.4</h3>
